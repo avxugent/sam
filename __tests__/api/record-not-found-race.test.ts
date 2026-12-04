@@ -8,7 +8,7 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/prisma", () => {
-  const model = () => ({ findUnique: vi.fn(), update: vi.fn(), delete: vi.fn(), count: vi.fn() });
+  const model = () => ({ findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }), delete: vi.fn(), count: vi.fn() });
   return {
     prisma: {
       report: model(),
@@ -58,6 +58,7 @@ const existing = {
   attachmentType: "link",
   path: null,
   originalName: "file.txt",
+  _count: { attachments: 0, modelImages: 0, workLogs: 0 },
 };
 
 const cases: { label: string; handler: Handler; method: "PUT" | "DELETE"; model: keyof typeof prisma; body?: object; noun: string }[] = [

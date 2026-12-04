@@ -105,19 +105,30 @@ export async function DELETE(
     );
   }
 
-  let filenames: string[];
+  let filenames: string[] | null;
   try {
-    // Read the photos and delete in one transaction so a photo uploaded meanwhile is not cascaded unseen.
-    filenames = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      const images = await tx.modelImage.findMany({ where: { modelId: id }, select: { filename: true } });
-      await tx.model.delete({ where: { id } });
-      return images.map((image) => image.filename);
-    });
+    // A photo row takes a shared lock on its model row while it is inserted.
+    // Locking the model row first means an upload has either committed (and
+    // the fresh read-committed read below sees its file) or waits and then
+    // fails on the deleted model (and the upload removes its own file), so the
+    // cascade never removes a photo whose file is left behind.
+    filenames = await prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        const locked = await tx.model.updateMany({ where: { id }, data: { name: model.name } });
+        if (locked.count === 0) return null;
+        const images = await tx.modelImage.findMany({ where: { modelId: id }, select: { filename: true } });
+        await tx.model.delete({ where: { id } });
+        return images.map((image) => image.filename);
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
   } catch (err) {
     // Deleted by a concurrent request since the read.
     if (isRecordNotFoundError(err)) return notFoundResponse("Model");
     throw err;
   }
+  // Deleted by a concurrent request since the read.
+  if (!filenames) return notFoundResponse("Model");
   await deleteStoredFiles(filenames);
   await logAudit({
     session,

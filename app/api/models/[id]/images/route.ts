@@ -6,7 +6,7 @@ import { canManageCatalog } from "@/lib/permissions";
 import { attemptStorage, getStorageDriver } from "@/lib/uploads/storage";
 import { MAX_ATTACHMENT_BYTES, contentMatchesType, safeFilename } from "@/lib/uploads/policy";
 import { MODEL_IMAGE_MIME_TYPES, modelImageKey } from "@/lib/models/images";
-import { formFile, notFoundResponse, readFormData } from "@/lib/route-helpers";
+import { formFile, isForeignKeyError, notFoundResponse, readFormData } from "@/lib/route-helpers";
 
 const SUMMARY_SELECT = { id: true, originalName: true, mimeType: true, size: true, position: true } as const;
 
@@ -79,6 +79,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await getStorageDriver()
       .deleteObject(key)
       .catch((cleanupErr) => console.error("[storage] orphan cleanup failed", key, cleanupErr));
+    // The model was deleted while the file was being stored.
+    if (isForeignKeyError(err)) return notFoundResponse("Model");
     throw err;
   }
 

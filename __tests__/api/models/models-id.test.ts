@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    model: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    model: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
     modelImage: { findMany: vi.fn() },
     $transaction: vi.fn(),
     asset: { count: vi.fn() },
@@ -47,6 +47,7 @@ beforeEach(() => {
   mockAssetCount.mockResolvedValue(0);
   mockStockCount.mockResolvedValue(0);
   mockImages.mockResolvedValue([] as never);
+  vi.mocked(prisma.model.updateMany).mockResolvedValue({ count: 1 } as never);
   vi.mocked(prisma.$transaction).mockImplementation((async (fn: (tx: unknown) => unknown) => fn(prisma)) as never);
 });
 
@@ -227,6 +228,27 @@ describe("DELETE /api/models/[id]", () => {
     expect(vi.mocked(prisma.$transaction)).toHaveBeenCalledTimes(1);
     expect(mockImages).toHaveBeenCalledWith({ where: { modelId: "mo1" }, select: { filename: true } });
     expect(mockImages.mock.invocationCallOrder[0]).toBeLessThan(mockDelete.mock.invocationCallOrder[0]);
+  });
+
+  it("locks the model row before reading its photos, in a read-committed transaction", async () => {
+    mockAuth.mockResolvedValue(session() as never);
+    mockFindUnique.mockResolvedValue({ name: "M" } as never);
+    await DELETE(del(), { params: params() });
+    const lock = vi.mocked(prisma.model.updateMany);
+    expect(lock).toHaveBeenCalledWith({ where: { id: "mo1" }, data: { name: "M" } });
+    expect(lock.mock.invocationCallOrder[0]).toBeLessThan(mockImages.mock.invocationCallOrder[0]);
+    expect(vi.mocked(prisma.$transaction)).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "ReadCommitted" });
+  });
+
+  it("returns 404 when the model is deleted between the read and the lock", async () => {
+    mockAuth.mockResolvedValue(session() as never);
+    mockFindUnique.mockResolvedValue({ name: "M" } as never);
+    vi.mocked(prisma.model.updateMany).mockResolvedValue({ count: 0 } as never);
+    const res = await DELETE(del(), { params: params() });
+    expect(res.status).toBe(404);
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(vi.mocked(deleteStoredFiles)).not.toHaveBeenCalled();
+    expect(vi.mocked(logAudit)).not.toHaveBeenCalled();
   });
 
   it("keeps the photo files when the model is still in use", async () => {

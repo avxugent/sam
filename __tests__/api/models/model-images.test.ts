@@ -167,6 +167,15 @@ describe("POST", () => {
     expect(deleteObject).toHaveBeenCalledWith(putObject.mock.calls[0][0]);
   });
 
+  it("answers 404 and removes the stored file when the model is deleted during the upload", async () => {
+    img.create.mockRejectedValue(Object.assign(new Error("fk"), { code: "P2003" }));
+    const res = await POST(upload(png()), params);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Model not found." });
+    expect(deleteObject).toHaveBeenCalledWith(putObject.mock.calls[0][0]);
+    expect(vi.mocked(logAudit)).not.toHaveBeenCalled();
+  });
+
   it("answers 502 when storage fails", async () => {
     putObject.mockRejectedValue(new Error("s3"));
     expect((await POST(upload(png()), params)).status).toBe(502);

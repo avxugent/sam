@@ -11,10 +11,13 @@ The **search box** in the top navigation bar searches across all assets and loca
 
 Search matches against:
 - Asset model, serial number, hostname
+- Model SKU (the code on the box label)
 - Asset type and manufacturer name
 - Location name and FI number
 
-Click a result to navigate directly to that asset or location.
+Stock items are listed in their own **Stock** section; they match on model name, model SKU and serial number. Type a SKU from a box label to find the model's assets and stock together.
+
+Click a result to navigate directly to that asset, stock item or location.
 
 ### Advanced browsing
 

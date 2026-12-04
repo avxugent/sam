@@ -13,6 +13,8 @@ vi.mock("next-intl", () => ({ useTranslations: () => tFn }));
 const mockToast = vi.fn();
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: mockToast }) }));
 
+vi.mock("@/components/admin/catalog/model-photos-manager", () => ({ ModelPhotosManager: () => null }));
+
 import { ModelsClient } from "@/components/admin/catalog/models-client";
 
 const mockFetch = vi.fn();
@@ -26,6 +28,7 @@ const LATITUDE = {
   name: "Latitude 5440",
   typeId: "t1",
   manufacturerId: "mf1",
+  sku: "LAT-5440",
   documentationUrl: null,
   type: TYPES[0],
   manufacturer: MANUFACTURERS[0],
@@ -36,6 +39,7 @@ const OPTIPLEX = {
   name: "OptiPlex",
   typeId: "t2",
   manufacturerId: null,
+  sku: null,
   documentationUrl: "https://docs.example.com/optiplex",
   type: TYPES[1],
   manufacturer: null,
@@ -76,6 +80,12 @@ beforeEach(() => {
 });
 
 describe("ModelsClient list", () => {
+  it("shows the SKU of a model that has one", () => {
+    renderModels();
+    expect(within(row("Latitude 5440")).getByText("LAT-5440")).toBeInTheDocument();
+    expect(within(row("OptiPlex")).queryByText("LAT-5440")).not.toBeInTheDocument();
+  });
+
   it("shows the empty state", () => {
     renderModels({ initialModels: [] });
     expect(screen.getByText("noModelsYet")).toBeInTheDocument();
@@ -137,6 +147,7 @@ describe("ModelsClient create/edit", () => {
       typeId: "t2",
       manufacturerId: "mf2",
       name: "EliteBook",
+      sku: null,
       documentationUrl: "https://hp.example.com",
     });
     expect(nav.refresh).toHaveBeenCalled();
@@ -180,6 +191,7 @@ describe("ModelsClient create/edit", () => {
       typeId: "t1",
       manufacturerId: null,
       name: "ThinkPad",
+      sku: null,
       documentationUrl: null,
     });
   });
@@ -202,7 +214,7 @@ describe("ModelsClient create/edit", () => {
     const [url, init] = mockFetch.mock.calls[0];
     expect(url).toBe("/api/models/m1");
     expect(init.method).toBe("PUT");
-    expect(JSON.parse(init.body)).toEqual({ typeId: "t1", manufacturerId: "mf1", name: "Latitude 5440 G2", documentationUrl: null });
+    expect(JSON.parse(init.body)).toEqual({ typeId: "t1", manufacturerId: "mf1", name: "Latitude 5440 G2", sku: "LAT-5440", documentationUrl: null });
     // The renamed row keeps its usage counts until the server data arrives.
     expect(within(row("Latitude 5440 G2")).getByText("2 / 1")).toBeInTheDocument();
     expect(nav.refresh).toHaveBeenCalled();

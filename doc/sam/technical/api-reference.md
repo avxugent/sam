@@ -124,13 +124,18 @@ Fixed lookup table for the Asset/StockItem "model" field, scoped by `(typeId, ma
 | Method | Path | Min role | Description |
 |---|---|---|---|
 | `GET` | `/api/models` | VIEWER | List models. Accepts `q` (name contains), `typeId`, `manufacturerId` filters |
-| `POST` | `/api/models` | MAINTAINER | Create. Body accepts an optional `documentationUrl` (must be a valid URL if present) — required for compliance, but not enforced here so a model can be added to unblock inventory entry before its documentation page exists |
-| `PUT` | `/api/models/[id]` | MAINTAINER | Update (type/manufacturer/name/documentationUrl); `409` with `{ code: "nameConflict", existingId, existingName, existingAssetCount, existingStockCount }` on a name collision within the same type/manufacturer (the client offers a merge) |
+| `POST` | `/api/models` | MAINTAINER | Create. Body accepts an optional `sku` (trimmed, max 100, empty becomes null) and an optional `documentationUrl` (must be a valid URL if present) — required for compliance, but not enforced here so a model can be added to unblock inventory entry before its documentation page exists |
+| `PUT` | `/api/models/[id]` | MAINTAINER | Update (type/manufacturer/name/documentationUrl/sku); `409` with `{ code: "nameConflict", existingId, existingName, existingAssetCount, existingStockCount }` on a name collision within the same type/manufacturer (the client offers a merge) |
 | `DELETE` | `/api/models/[id]` | MAINTAINER | Delete; `400` if any asset or stock item still references it |
 | `GET` | `/api/models/[id]/usage` | VIEWER | Active (INSTALLED) assets and stock items referencing this model — decommissioned assets are historical and excluded |
 | `POST` | `/api/models/[id]/merge` | MAINTAINER | Merge into another model — reassigns **both** `Asset.modelId` and `StockItem.modelId` from the source to the target, then deletes the source. If the two models don't share the same `typeId`, every moved asset/stock item's own `typeId` is cascaded to the target's as part of the merge, so it never ends up pointing at a model from a different type than itself |
+| `GET` | `/api/models/[id]/images` | VIEWER | Photos of the model ordered by `position`, as `{ id, originalName, mimeType, size, position }` (never the storage key); `404` for an unknown model |
+| `POST` | `/api/models/[id]/images` | MAINTAINER | Multipart upload, field `file`; JPEG, PNG or WebP only (declared type and magic bytes must agree, max 50 MB). Appends at the end; `201` with the photo summary, `400` for a disallowed type, mismatched content or oversize file, `502` when storage fails. Logs an `UPDATE` audit entry on the model |
+| `GET` | `/api/models/[id]/images/[imageId]` | VIEWER | The image bytes, inline, `Cache-Control: private, max-age=3600`; `404` when the image does not belong to the model in the URL |
+| `DELETE` | `/api/models/[id]/images/[imageId]` | MAINTAINER | Delete the stored file, then the row, and renumber the remaining photos; `502` (row kept) when storage fails, `404` for an image of another model |
+| `PUT` | `/api/models/[id]/images/order` | MAINTAINER | Body `{ imageIds }` (max 100) — must list every photo of the model exactly once, otherwise `400`; returns the photos in the new order |
 
-Every merge endpoint takes `{ targetId }` and returns `{ ok: true, assetsMoved, … }` with the counts that apply — `stockItemsMoved`, `modelsMoved`, `modelsFolded`, `sublocationsMoved` — and logs a `DELETE` audit entry on the source with the same counts.
+Every merge endpoint takes `{ targetId }` and returns `{ ok: true, assetsMoved, … }` with the counts that apply — `stockItemsMoved`, `modelsMoved`, `modelsFolded`, `sublocationsMoved`, `photosMoved` (model photos carried onto the target model) — and logs a `DELETE` audit entry on the source with the same counts (a model merge also notes a SKU the target took over).
 
 ---
 
@@ -169,6 +174,7 @@ Upload request: `multipart/form-data` with `file` field. Max size: 50 MB.
 | `GET` | `/api/stock/[id]` | VIEWER | Get stock item detail |
 | `PUT` | `/api/stock/[id]` | EDITOR | Update stock item |
 | `DELETE` | `/api/stock/[id]` | EDITOR | Delete stock item |
+| `GET` | `/api/stock/[id]/history` | VIEWER | Audit trail for this stock item's `lineageId` (newest first), shared with the asset it was or becomes — same shape as `/api/assets/[id]/history`; `404` for an unknown id |
 | `POST` | `/api/stock/[id]/deploy` | EDITOR | Deploy stock item as asset at a location |
 | `POST` | `/api/stock/bulk-relocate` | EDITOR | Move several stock items to one storage location. Body: `{ ids (1–200), locationId }` (`null` clears the storage location). An item moved or deleted by another request meanwhile is reported as `STATUS_CHANGED` |
 
@@ -185,7 +191,7 @@ Deploy body: `{ locationId: string }`. Carries metadata (MAC, hostname, custom f
 | `GET` | `/api/users` | ADMIN | List users |
 | `POST` | `/api/users` | ADMIN | Create user; `409` if the email is taken |
 | `PUT` | `/api/users/[id]` | ADMIN | Update user. Rejects a password change for SSO accounts and demoting the last admin (`400`); `409` if the new email is taken |
-| `DELETE` | `/api/users/[id]` | ADMIN | Delete user. `404` if unknown; `400` for your own account or the last admin |
+| `DELETE` | `/api/users/[id]` | ADMIN | Delete user. `404` if unknown; `400` for your own account or the last admin, and `400` with `code: "userHasRecords"` while attachments, model photos or work logs still point at the user |
 | `GET` | `/api/users/me` | VIEWER | Current user's profile (also reachable while a forced password change is pending) |
 | `PUT` | `/api/users/me` | VIEWER | Update own name, password (`currentPassword` required; not for SSO accounts), theme or default location tab |
 | `GET` | `/api/users/me/api-keys` | VIEWER | Own API keys (label, prefix, created / last used / expires; never the key) |
@@ -288,7 +294,7 @@ Actions recorded: `CREATE`, `UPDATE`, `DELETE`, `IMPORT`, `EXPORT`, plus authent
 
 | Method | Path | Min role | Description |
 |---|---|---|---|
-| `GET` | `/api/search?q=…` | VIEWER | Full-text search across assets and locations; `q` over 200 characters is a `400` |
+| `GET` | `/api/search?q=…` | VIEWER | Full-text search across assets (including the model SKU), locations and stock items (model name, SKU, serial; 20 per page, returned as `stock`, `totalStock`, `stockPages`); `q` over 200 characters is a `400` |
 
 ---
 
@@ -313,7 +319,7 @@ Reports are run on the report page itself (a server component); there is no sepa
 |---|---|---|---|
 | `POST` | `/api/mcp` | Bearer API key (any role) | Read-only Model Context Protocol server (JSON-RPC over stateless Streamable HTTP). `401` for a missing, unknown, expired or revoked key; `429` above 120 requests per minute per key. `GET` / `DELETE` return `405` |
 
-Tools (all read-only): `get_location_tree`, `find_locations`, `get_location`, `list_assets_by_location`, `list_stock_by_location`, `list_models`, `list_assets_by_model`, `find_asset`, `get_asset`, `list_asset_types`, `list_manufacturers`. List tools take `limit` (max 200, default 50) and `offset` and return `{ total, limit, offset, hasMore, items }`. `list_assets_by_model` adds `totalUnits`, `locationCount` and a `byLocation` breakdown limited to the 50 locations with the most units (the totals always cover every location). See [Integrations](integrations.md#mcp-ai-assistants).
+Tools (all read-only): `get_location_tree`, `find_locations`, `get_location`, `list_assets_by_location`, `list_stock_by_location`, `list_models` (matches and returns the model `sku`), `list_assets_by_model`, `find_asset`, `get_asset`, `list_asset_types`, `list_manufacturers`. List tools take `limit` (max 200, default 50) and `offset` and return `{ total, limit, offset, hasMore, items }`. `list_assets_by_model` adds `totalUnits`, `locationCount` and a `byLocation` breakdown limited to the 50 locations with the most units (the totals always cover every location). See [Integrations](integrations.md#mcp-ai-assistants).
 
 ---
 

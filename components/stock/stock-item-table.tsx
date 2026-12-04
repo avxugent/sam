@@ -16,7 +16,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { StockItemFormDialog, type StockItemInitialData } from "@/components/stock/stock-item-form-dialog";
+import { StockItemFormDialog } from "@/components/stock/stock-item-form-dialog";
+import { stockInitialData } from "@/components/stock/stock-initial-data";
 import { DeployStockDialog } from "@/components/stock/deploy-stock-dialog";
 import { BulkRelocateDialog } from "@/components/stock/bulk-relocate-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,8 +39,6 @@ import {
 } from "@/components/ui/select";
 import { canEdit, type Role } from "@/lib/permissions";
 import { SortableTh } from "@/components/ui/sortable-th";
-import { toIsoDay } from "@/lib/dates";
-import { stockMetadataMacs } from "@/lib/stock-metadata";
 import { paginate, useRowSelection, useTableSort } from "@/components/ui/use-row-selection";
 import { apiFetch } from "@/lib/api-client";
 import { useApiErrorToast } from "@/components/ui/use-api-error-toast";
@@ -209,9 +208,19 @@ export function StockItemTable({
               </tr>
             ) : (
               paginated.map((item) => (
-                <tr key={item.id} className="hover:bg-background transition-colors">
+                <tr
+                  key={item.id}
+                  role="link"
+                  tabIndex={0}
+                  aria-label={t("openItemNamed", { name: item.model?.name ?? item.type.name })}
+                  className="hover:bg-background transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-primary-tint"
+                  onClick={() => router.push(`/stock/${item.id}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") { e.preventDefault(); router.push(`/stock/${item.id}`); }
+                  }}
+                >
                   {editable && (
-                    <td className="px-3 py-2.5">
+                    <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <Checkbox
                         checked={selected.has(item.id)}
                         onCheckedChange={() => toggleSelectRow(item.id)}
@@ -225,7 +234,9 @@ export function StockItemTable({
                     </span>
                   </td>
                   <td className="px-3 py-2.5 text-muted-foreground">{item.manufacturer?.name ?? "—"}</td>
-                  <td className="px-3 py-2.5 font-medium text-foreground">{item.model?.name ?? "—"}</td>
+                  <td className="px-3 py-2.5 font-medium text-foreground">
+                    {item.model?.name ?? "—"}
+                  </td>
                   <td className="px-3 py-2.5">
                     {item.serialNumber
                       ? <span className="font-mono text-[11.5px] text-muted-foreground">{item.serialNumber}</span>
@@ -240,7 +251,8 @@ export function StockItemTable({
                       : <span className="text-subtle">{t("unassigned")}</span>}
                   </td>
                   {editable && (
-                    <td className="px-3 py-2.5">
+                    // Dialogs render in portals but their events still bubble through this cell.
+                    <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-1 justify-end">
                         <Button
                           variant="ghost"
@@ -254,25 +266,10 @@ export function StockItemTable({
                         <StockItemFormDialog
                           mode="edit"
                           itemId={item.id}
-                          initialData={{
-                            typeId: item.typeId,
-                            typeName: item.type.name,
-                            manufacturerId: item.manufacturerId ?? null,
-                            manufacturerName: item.manufacturer?.name ?? null,
-                            modelId: item.modelId ?? "",
-                            serialNumber: item.serialNumber ?? null,
-                            quantity: item.quantity,
-                            notes: item.notes ?? null,
-                            locationId: item.locationId ?? null,
-                            locationBreadcrumb: item.locationId
-                              ? locationBreadcrumbs[item.locationId] ?? item.location?.name ?? null
-                              : null,
-                            invoiceNumber: item.invoiceNumber ?? null,
-                            invoiceDate: item.invoiceDate
-                              ? toIsoDay(item.invoiceDate)
-                              : null,
-                            macAddresses: stockMetadataMacs(item.metadata),
-                          } satisfies StockItemInitialData}
+                          initialData={stockInitialData(
+                            item,
+                            item.locationId ? locationBreadcrumbs[item.locationId] ?? item.location?.name ?? null : null,
+                          )}
                           onSuccess={() => router.refresh()}
                         >
                           <Button variant="ghost" size="sm" className="h-7 w-7 p-0 hover:bg-muted">

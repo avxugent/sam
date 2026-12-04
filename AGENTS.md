@@ -58,7 +58,10 @@ Currently used for `bcryptjs`. If you add native Node modules used in server com
 Next pins postcss exactly (8.5.23) while Tailwind and Vite accept newer; the `>=8.5.10` override makes npm install one shared copy (and keeps out versions with the pre-8.5.10 advisory). Remove it only if `npm ls postcss` still shows a single version afterwards.
 
 ### `overrides.@typescript-eslint/typescript-estree.minimatch` is deliberate
-typescript-estree pins `minimatch@^10.2.2`, whose latest 10.x is inside the GHSA-g3hv-75wg-m249 range (7.0.0 – 11.0.0); the scoped override installs a patched 11.x for it so `npm audit --audit-level=moderate` (a CI step) passes. Drop it once typescript-estree depends on a patched minimatch itself.
+typescript-estree pins `minimatch@^10.2.2`, whose latest 10.x is inside the GHSA-g3hv-75wg-m249 range (7.0.0 – 11.0.0); the scoped override installs a patched 11.x for it so `npm audit --audit-level=moderate` (a CI step) passes. It is `^11.0.8` because 11.0.0 – 11.0.7 carry later advisories (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75). Drop it once typescript-estree depends on a patched minimatch itself.
+
+### `overrides.effect` and `overrides.cross-spawn` are deliberate
+`@prisma/config` pins `effect@3.20.0` (GHSA-7589-6fvf-x4pw, fixed in 3.22.1; `npm audit fix` would downgrade Prisma to 6.x instead), and eslint, `@modelcontextprotocol/sdk` and Prisma's `foreground-child` take `cross-spawn@^7`, whose last release 7.0.6 is inside GHSA-ghv9-86vm-4v8m / GHSA-m6qr-m48x-3xhh (fixed in 8.0.0). The overrides install the patched versions so the audit CI step passes; `scripts/package.json` carries the same two, so its lockfile keeps matching the root one. Drop each once its dependents allow a patched version. Regenerate the lockfile with `npm install --force`: a plain `npm install` stops on next-auth's optional `@simplewebauthn/browser@^9` peer, and `--legacy-peer-deps` rewrites the `devOptional` flags throughout the lockfile.
 
 ### `output: "standalone"` is enabled
 The production build produces `.next/standalone/server.js`. The Dockerfile relies on this. Never set `output` to anything else.
@@ -73,7 +76,7 @@ app/
   (dashboard)/     — protected layout: sidebar + top nav header
     admin/         — admin sub-pages (users, asset-types, manufacturers, models, suppliers, import, export, audit, compliance, settings)
     locations/     — location detail + asset detail pages
-    stock/         — stock items
+    stock/         — stock items; stock/[id] is the stock item detail page (model photos, SKU, history)
     decommissioned/ — decommissioned assets
     in-repair/     — assets sent for repair
     reports/       — saved report builder + viewer
@@ -112,11 +115,11 @@ lib/               — shared code; modules importing next/server are route-hand
   hostname.ts      — hostname pattern/FQDN rules
   integrations/    — HashiCorp Vault KV client, read-only Jira client, Nominatim geocoding (native fetch with a 10 s timeout, never throw; lookups report found / missing / unavailable), Grafana Explore link (GRAFANA_URL)
   locations/       — path.ts: recursive-CTE and other DB tree queries (server); tree.ts: nesting/flattening/filtering a location tree, the in-memory ancestor chain and the FI-number / path-string helpers (client-safe); include.ts: detail/page includes and LocationPageData; asset-quantities.ts: installed-unit counts for the location page
-  models/          — model clustering + name similarity
+  models/          — model clustering + name similarity; images.ts: photo storage keys (models/<modelId>/<uuid><ext>), include and merge helpers
   prometheus/      — sam_* labels, scrape template renderer, per-brand/model template overrides
   rate-limit/      — in-memory rate limiter (index) + client IP key and 429 response (http)
   reports/         — report engine + definition types
-  schemas/         — Zod schemas shared by API routes and forms (asset, supplier, work-log, report, …), and ids.ts (idSchema / MAX_ID_LENGTH for every body or query id); no DB code
+  schemas/         — Zod schemas shared by API routes and forms (asset, supplier, model, work-log, report, …), and ids.ts (idSchema / MAX_ID_LENGTH for every body or query id); no DB code
   suppliers/       — default-window rules and conflict lookup
   tokens/          — constant-time Bearer check, integration token (Prometheus/Grafana), session-or-token, session-or-export token, api-key.ts (per-user API keys for /api/mcp: generate, hash, apiKeyUser)
   mcp/             — read-only MCP server for /api/mcp: tools.ts (registerTools, every tool read-only) and format.ts (slim DTOs that leave out Vault paths, notes, invoice data)

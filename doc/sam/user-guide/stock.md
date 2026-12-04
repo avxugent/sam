@@ -17,6 +17,10 @@ The stock list shows all items in inventory. Each row shows the asset type, manu
 
 Use the **search box** to filter by type, model, serial number, or manufacturer, and the **location filter** to narrow the list down to stock kept at a specific location. The location filter only lists locations that currently hold stock, to keep it short. Results can be sorted by clicking column headers.
 
+## Stock item page
+
+Click a row in the list to open the item's own page. It shows the model's photos (managed under [Administration → Models](administration.md)) and SKU, all the item's fields, the storage and reserved-for locations, any details kept from the asset it came from (hostname, MAC addresses, firmware version, warranty, custom fields), and the item's history. Editors and Admins also get **Edit**, **Deploy** and **Delete** buttons there; a link above the title returns to the stock list, as does a delete; deploying opens the target location, as it does from the list.
+
 ## Adding a stock item
 
 1. Click **Add stock item**.

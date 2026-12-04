@@ -215,9 +215,9 @@ export function registerTools(server: McpServer): void {
   server.registerTool(
     "list_models",
     {
-      description: "Find asset models by name, type or manufacturer; returns model ids for list_assets_by_model.",
+      description: "Find asset models by name or SKU, type or manufacturer; returns model ids for list_assets_by_model.",
       inputSchema: {
-        q: z.string().trim().max(255).optional().describe("Part of the model name"),
+        q: z.string().trim().max(255).optional().describe("Part of the model name or SKU"),
         typeId: idSchema.optional(),
         manufacturerId: idSchema.optional(),
         ...pageShape,
@@ -226,14 +226,14 @@ export function registerTools(server: McpServer): void {
     },
     async ({ q, typeId, manufacturerId, limit, offset }) => {
       const where = {
-        ...(q ? { name: { contains: q } } : {}),
+        ...(q ? { OR: [{ name: { contains: q } }, { sku: { contains: q } }] } : {}),
         ...(typeId ? { typeId } : {}),
         ...(manufacturerId ? { manufacturerId } : {}),
       };
       const [models, total] = await Promise.all([
         prisma.model.findMany({
           where,
-          select: { id: true, name: true, type: { select: { id: true, name: true } }, manufacturer: { select: { id: true, name: true } } },
+          select: { id: true, name: true, sku: true, type: { select: { id: true, name: true } }, manufacturer: { select: { id: true, name: true } } },
           orderBy: [{ name: "asc" }, { id: "asc" }],
           skip: offset,
           take: limit,

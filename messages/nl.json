@@ -113,6 +113,7 @@
     "dutch": "Nederlands"
   },
   "field": {
+    "sku": "SKU",
     "type": "Type",
     "manufacturer": "Fabrikant",
     "model": "Model",
@@ -415,12 +416,19 @@
     "relocateSelected": "Verplaats selectie",
     "selectAllRows": "Alles selecteren",
     "selectRow": "Selecteer {model}",
+    "openItemNamed": "Voorraaditem {name} openen",
     "bulkRelocateTitle": "{count} voorraaditems verplaatsen",
     "bulkRelocateDescription": "Kies een opslaglocatie voor de geselecteerde items, of laat niet toegewezen.",
     "bulkRelocateConfirm": "Verplaatsen",
     "bulkRelocateResultsTitle": "Resultaat verplaatsing",
     "bulkRelocateSkipped": "{count, plural, =1 {# item kon niet worden verplaatst} other {# items konden niet worden verplaatst}}",
-    "bulkRelocateSuccessToast": "{count, plural, =1 {# item verplaatst} other {# items verplaatst}}"
+    "bulkRelocateSuccessToast": "{count, plural, =1 {# item verplaatst} other {# items verplaatst}}",
+    "detail": {
+      "title": "Voorraaditem",
+      "storage": "Opslaglocatie",
+      "reservedFor": "Gereserveerd voor",
+      "preserved": "Bewaarde gegevens van het asset"
+    }
   },
   "decommissioned": {
     "title": "Buiten dienst",
@@ -642,6 +650,7 @@
     "userCreated": "Gebruiker aangemaakt",
     "userUpdated": "Gebruiker bijgewerkt",
     "userDeleted": "Gebruiker verwijderd",
+    "deleteHasRecords": "Deze gebruiker is gekoppeld aan bijlagen, modelfoto's of werklogs en kan niet verwijderd worden. Wijzig de rol naar Viewer.",
     "deleteConfirmTitle": "Gebruiker \"{name}\" verwijderen?",
     "deleteConfirmDescription": "Dit verwijdert de gebruiker. Audit-historie blijft behouden.",
     "name": "Naam",
@@ -796,6 +805,16 @@
     "mergeButton": "Samenvoegen",
     "inUseDescription": "Dit model wordt gebruikt door {assets, plural, =1 {# asset} other {# assets}} en {stockItems, plural, =1 {# voorraaditem} other {# voorraaditems}}. Wijs ze eerst opnieuw toe of voeg ze samen.",
     "usageAssets": "Assets ({count})",
+    "sku": "SKU",
+    "skuPlaceholder": "SKU / artikelnummer (optioneel)",
+    "photos": "Foto's",
+    "photosHelp": "De eerste foto is de hoofdfoto. JPEG, PNG of WebP.",
+    "photosSaveFirst": "Sla het model eerst op en voeg daarna foto's toe.",
+    "addPhoto": "Foto toevoegen",
+    "makeMain": "Hoofdfoto maken",
+    "mainPhoto": "Hoofd",
+    "removePhoto": "Foto verwijderen",
+    "removePhotoConfirm": "Deze foto verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "usageStock": "Voorraad ({count})"
   },
   "import": {
@@ -1149,6 +1168,10 @@
     "item": "Werklog-item",
     "noItem": "Geen specifiek item"
   },
+  "modelPhotos": {
+    "alt": "Foto van {name}",
+    "morePhotos": "Meer foto's"
+  },
   "attachment": {
     "title": "Bijlagen",
     "noAttachments": "Nog geen bijlagen",
@@ -1210,6 +1233,7 @@
     "tooMany": "De eerste 50 resultaten worden getoond. Verfijn uw zoekopdracht om af te bakenen.",
     "assets": "Assets",
     "locations": "Locaties",
+    "stock": "Voorraad",
     "results": "Zoekresultaten",
     "previous": "Vorige",
     "page": "Pagina",

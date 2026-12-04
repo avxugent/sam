@@ -11,6 +11,10 @@ vi.mock("@/lib/prisma", () => ({
       count: vi.fn(),
       findMany: vi.fn(),
     },
+    stockItem: {
+      count: vi.fn(),
+      findMany: vi.fn(),
+    },
   },
 }));
 
@@ -30,6 +34,8 @@ const mockAssetCount = vi.mocked(prisma.asset.count);
 const mockAssetFindMany = vi.mocked(prisma.asset.findMany);
 const mockLocationCount = vi.mocked(prisma.location.count);
 const mockLocationFindMany = vi.mocked(prisma.location.findMany);
+const mockStockCount = vi.mocked(prisma.stockItem.count);
+const mockStockFindMany = vi.mocked(prisma.stockItem.findMany);
 const mockCounts = vi.mocked(getInstalledUnitTotals);
 
 function session() {
@@ -80,6 +86,8 @@ function fakeLocation(overrides: Partial<{ id: string; name: string; fiNumber: s
 beforeEach(() => {
   vi.clearAllMocks();
   mockCounts.mockResolvedValue({});
+  mockStockCount.mockResolvedValue(0 as never);
+  mockStockFindMany.mockResolvedValue([] as never);
 });
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
@@ -107,6 +115,10 @@ describe("GET /api/search — short query", () => {
     expect(body.totalLocations).toBe(0);
     expect(body.assetPages).toBe(0);
     expect(body.locationPages).toBe(0);
+    expect(body.stock).toEqual([]);
+    expect(body.totalStock).toBe(0);
+    expect(body.stockPages).toBe(0);
+    expect(mockStockFindMany).not.toHaveBeenCalled();
     expect(mockAssetCount).not.toHaveBeenCalled();
     expect(mockAssetFindMany).not.toHaveBeenCalled();
   });
@@ -290,8 +302,58 @@ describe("GET /api/search — matched fields", () => {
 
     const or = mockAssetFindMany.mock.calls[0][0]?.where?.OR as object[];
     expect(or).toContainEqual({ location: { address: { contains: "ab" } } });
-    expect(or).toHaveLength(14);
+    expect(or).toHaveLength(15);
     expect(body.assets[0].snippet).toBe("Model: AB-1 · S/N: AB-SN · Host: ab-host");
     expect(body.assets[0]._score).toBe(31);
+  });
+});
+
+describe("GET /api/search — SKU and stock", () => {
+  it("matches an asset by its model SKU and snippets it", async () => {
+    mockAuth.mockResolvedValue(session() as never);
+    mockAssetCount.mockResolvedValue(1 as never);
+    mockLocationCount.mockResolvedValue(0 as never);
+    mockLocationFindMany.mockResolvedValue([] as never);
+    mockAssetFindMany.mockResolvedValue([
+      { ...fakeAsset({ model: { name: "Switch", sku: "6511437" } as never }) },
+    ] as never);
+
+    const body = await (await GET(makeReq("6511"))).json();
+
+    const or = mockAssetFindMany.mock.calls[0][0]?.where?.OR as object[];
+    expect(or).toContainEqual({ model: { sku: { contains: "6511" } } });
+    expect(body.assets[0].snippet).toContain("SKU: 6511437");
+  });
+
+  it("lists stock items matching model name, SKU or serial, and counts them in total", async () => {
+    mockAuth.mockResolvedValue(session() as never);
+    mockAssetCount.mockResolvedValue(2 as never);
+    mockLocationCount.mockResolvedValue(1 as never);
+    mockAssetFindMany.mockResolvedValue([] as never);
+    mockLocationFindMany.mockResolvedValue([] as never);
+    mockStockCount.mockResolvedValue(25 as never);
+    const item = { id: "s1", serialNumber: null, quantity: 3, model: { id: "m1", name: "Switch", sku: "6511437" }, type: { id: "t1", name: "Switch" }, location: { id: "l1", name: "Store" } };
+    mockStockFindMany.mockResolvedValue([item] as never);
+
+    const body = await (await GET(makeReq("6511", 2))).json();
+
+    expect(mockStockFindMany).toHaveBeenCalledWith({
+      where: { OR: [{ model: { name: { contains: "6511" } } }, { model: { sku: { contains: "6511" } } }, { serialNumber: { contains: "6511" } }] },
+      select: {
+        id: true,
+        serialNumber: true,
+        quantity: true,
+        model: { select: { id: true, name: true, sku: true } },
+        type: { select: { id: true, name: true } },
+        location: { select: { id: true, name: true } },
+      },
+      skip: 20,
+      take: 20,
+      orderBy: { updatedAt: "desc" },
+    });
+    expect(body.stock).toEqual([item]);
+    expect(body.totalStock).toBe(25);
+    expect(body.stockPages).toBe(2);
+    expect(body.total).toBe(28);
   });
 });

@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { auditChanges } from "@/lib/audit/diff";
 import { attemptStorage, attemptStorageRead, getStorageDriver } from "@/lib/uploads/storage";
-import { safeFilename } from "@/lib/uploads/policy";
+import { contentDispositionHeader, safeFilename } from "@/lib/uploads/policy";
 import { z } from "zod";
 import { canEdit } from "@/lib/permissions";
 import { invalidInput, isRecordNotFoundError, notFoundResponse, readJsonBody } from "@/lib/route-helpers";
@@ -14,16 +14,6 @@ const updateSchema = z.object({
   description: z.string().max(2000).nullable().optional(),
   url: z.url().max(2048).nullable().optional(),
 });
-
-/**
- * Build a RFC 6266-compliant Content-Disposition header value.
- * Includes both the legacy `filename` parameter (ASCII) and
- * the `filename*` parameter (UTF-8 percent-encoded) for maximum compatibility.
- */
-function contentDispositionHeader(disposition: "inline" | "attachment", filename: string): string {
-  const encoded = encodeURIComponent(filename);
-  return `${disposition}; filename="${filename}"; filename*=UTF-8''${encoded}`;
-}
 
 export async function PUT(
   req: NextRequest,

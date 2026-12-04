@@ -12,7 +12,7 @@ import { useSearchParams } from "next/navigation";
 import { SearchResults } from "@/components/search/search-results";
 
 function response(total: number) {
-  return { results: [], assets: [], locations: [], total, totalAssets: 0, totalLocations: 0, page: 1, pageSize: 20 };
+  return { results: [], assets: [], locations: [], stock: [], totalStock: 0, stockPages: 0, total, totalAssets: 0, totalLocations: 0, page: 1, pageSize: 20 };
 }
 
 beforeEach(() => {
@@ -75,5 +75,36 @@ describe("SearchResults", () => {
     ));
     render(<SearchResults />);
     expect(await screen.findByText("unnamedAsset")).toBeInTheDocument();
+  });
+
+  it("lists stock results linking to the stock detail page", async () => {
+    const item = { id: "s1", serialNumber: "SN-9", quantity: 4, model: { id: "m1", name: "Switch", sku: "6511437" }, type: { id: "t1", name: "Network" }, location: { id: "l1", name: "Store" } };
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(JSON.stringify({ ...response(1), stock: [item], totalStock: 1, stockPages: 1 }))
+    ));
+    render(<SearchResults />);
+    expect(await screen.findByText("stock")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Switch/ })).toHaveAttribute("href", "/stock/s1");
+  });
+
+  it("renders an unassigned stock item (no location) and still links to it", async () => {
+    const item = { id: "s2", serialNumber: null, quantity: 1, model: { id: "m1", name: "Switch", sku: null }, type: { id: "t1", name: "Network" }, location: null };
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(JSON.stringify({ ...response(1), stock: [item], totalStock: 1, stockPages: 1 }))
+    ));
+    render(<SearchResults />);
+    const link = await screen.findByRole("link", { name: /Switch/ });
+    expect(link).toHaveAttribute("href", "/stock/s2");
+    expect(link).toHaveTextContent("Network");
+  });
+
+  it("shows no stock section when there are no stock results", async () => {
+    const asset = { id: "a1", model: null, hostname: "h1", serialNumber: null, type: null, location: { id: "l1", name: "Room 1" } };
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(JSON.stringify({ ...response(1), assets: [asset], totalAssets: 1, assetPages: 1 }))
+    ));
+    render(<SearchResults />);
+    await screen.findByText("assets");
+    expect(screen.queryByText("stock")).not.toBeInTheDocument();
   });
 });

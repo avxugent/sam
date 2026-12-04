@@ -8,7 +8,7 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/prisma", () => {
-  const model = () => ({ findUnique: vi.fn(), update: vi.fn(), delete: vi.fn(), count: vi.fn() });
+  const model = () => ({ findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }), delete: vi.fn(), count: vi.fn() });
   return {
     prisma: {
       report: model(),
@@ -23,6 +23,8 @@ vi.mock("@/lib/prisma", () => {
       workLogItem: model(),
       asset: model(),
       stockItem: model(),
+      modelImage: { findMany: vi.fn().mockResolvedValue([]) },
+      $transaction: vi.fn(),
     },
   };
 });
@@ -56,6 +58,7 @@ const existing = {
   attachmentType: "link",
   path: null,
   originalName: "file.txt",
+  _count: { attachments: 0, modelImages: 0, workLogs: 0 },
 };
 
 const cases: { label: string; handler: Handler; method: "PUT" | "DELETE"; model: keyof typeof prisma; body?: object; noun: string }[] = [
@@ -78,6 +81,7 @@ const cases: { label: string; handler: Handler; method: "PUT" | "DELETE"; model:
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(prisma.$transaction).mockImplementation((async (fn: (tx: unknown) => unknown) => fn(prisma)) as never);
   vi.mocked(auth).mockResolvedValue({ user: { id: "u1", role: "ADMIN", email: "admin@b.c" } } as never);
   // Usage / last-admin guards pass: nothing references the record, several admins exist.
   for (const name of ["asset", "model", "stockItem", "user"] as const) {

@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { MODEL_IMAGES_INCLUDE } from "@/lib/models/images";
 
 /**
  * Relations of an asset as the asset table, form and detail views expect it.
@@ -27,6 +28,7 @@ export type AssetListRow = Prisma.AssetGetPayload<{ include: typeof ASSET_LIST_I
 export const ASSET_DETAIL_INCLUDE = {
   ...ASSET_ROW_INCLUDE,
   supplier: true,
+  model: { include: MODEL_IMAGES_INCLUDE },
   location: { select: { id: true, name: true, parentId: true } },
   attachments: {
     include: { uploadedBy: { select: { id: true, name: true } } },

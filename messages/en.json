@@ -113,6 +113,7 @@
     "dutch": "Nederlands"
   },
   "field": {
+    "sku": "SKU",
     "type": "Type",
     "manufacturer": "Manufacturer",
     "model": "Model",
@@ -415,12 +416,19 @@
     "relocateSelected": "Relocate selected",
     "selectAllRows": "Select all rows",
     "selectRow": "Select {model}",
+    "openItemNamed": "Open stock item {name}",
     "bulkRelocateTitle": "Relocate {count} stock items",
     "bulkRelocateDescription": "Choose a storage location for the selected items, or leave unassigned.",
     "bulkRelocateConfirm": "Relocate",
     "bulkRelocateResultsTitle": "Relocate results",
     "bulkRelocateSkipped": "{count, plural, =1 {# item could not be relocated} other {# items could not be relocated}}",
-    "bulkRelocateSuccessToast": "{count, plural, =1 {# item relocated} other {# items relocated}}"
+    "bulkRelocateSuccessToast": "{count, plural, =1 {# item relocated} other {# items relocated}}",
+    "detail": {
+      "title": "Stock item",
+      "storage": "Storage location",
+      "reservedFor": "Reserved for",
+      "preserved": "Details kept from the asset"
+    }
   },
   "decommissioned": {
     "title": "Decommissioned",
@@ -642,6 +650,7 @@
     "userCreated": "User created",
     "userUpdated": "User updated",
     "userDeleted": "User deleted",
+    "deleteHasRecords": "This user is linked to attachments, model photos or work log entries and can't be deleted. Change their role to Viewer instead.",
     "deleteConfirmTitle": "Delete user \"{name}\"?",
     "deleteConfirmDescription": "This will remove the user. Audit history is preserved.",
     "name": "Name",
@@ -796,6 +805,16 @@
     "mergeButton": "Merge",
     "inUseDescription": "This model is used by {assets, plural, =1 {# asset} other {# assets}} and {stockItems, plural, =1 {# stock item} other {# stock items}}. Reassign or merge them first.",
     "usageAssets": "Assets ({count})",
+    "sku": "SKU",
+    "skuPlaceholder": "SKU / part number (optional)",
+    "photos": "Photos",
+    "photosHelp": "The first photo is the main one. JPEG, PNG or WebP.",
+    "photosSaveFirst": "Save the model first, then add photos.",
+    "addPhoto": "Add photo",
+    "makeMain": "Make main",
+    "mainPhoto": "Main",
+    "removePhoto": "Remove photo",
+    "removePhotoConfirm": "Remove this photo? This cannot be undone.",
     "usageStock": "Stock ({count})"
   },
   "import": {
@@ -1149,6 +1168,10 @@
     "item": "Work log item",
     "noItem": "No specific item"
   },
+  "modelPhotos": {
+    "alt": "{name} photo",
+    "morePhotos": "More photos"
+  },
   "attachment": {
     "title": "Attachments",
     "noAttachments": "No attachments yet",
@@ -1210,6 +1233,7 @@
     "tooMany": "Showing first 50 results. Refine your search to narrow down.",
     "assets": "Assets",
     "locations": "Locations",
+    "stock": "Stock",
     "results": "Search results",
     "previous": "Previous",
     "page": "Page",

@@ -18,7 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { locationExportPathsBatch } from "@/lib/locations/path";
 import { ancestorChain } from "@/lib/locations/tree";
 import { parseImportRow } from "@/lib/csv/import";
-import { CUSTOM_FIELD_COLUMNS } from "@/lib/csv/columns";
+import { ASSET_CSV_COLUMNS, CUSTOM_FIELD_COLUMNS } from "@/lib/csv/columns";
 import { generateActiveAssetsCsv, generateDecommissionedCsv, generateHostnameComplianceCsv, generateReportCsv, generateStockCsv } from "@/lib/csv/export";
 
 const mockLocFind = vi.mocked(prisma.location.findMany);
@@ -57,6 +57,50 @@ beforeEach(() => {
   mockLocFind.mockResolvedValue(LOCATIONS as never);
   mockAssetFind.mockResolvedValue([asset()] as never);
   vi.mocked(prisma.user.findMany).mockResolvedValue([] as never);
+});
+
+describe("MODEL_SKU export column", () => {
+  it("is not an import column", () => {
+    expect(ASSET_CSV_COLUMNS).not.toContain("MODEL_SKU");
+  });
+
+  it("ends the active asset header and carries the SKU, empty for room rows and no-SKU models", async () => {
+    mockAssetFind.mockResolvedValue([asset({ model: { name: "X", sku: "SKU-1" } }), asset({ id: "a2" })] as never);
+    mockLocFind.mockResolvedValue([...LOCATIONS, { id: "room2", name: "Room 2", fiNumber: null, parentId: "bldg" }] as never);
+    const lines = (await generateActiveAssetsCsv()).split("\r\n").map((l) => l.split(";"));
+    const width = lines[0].length;
+    expect(lines[0][width - 1]).toBe("MODEL_SKU");
+    expect(lines[1][width - 1]).toBe("SKU-1");
+    expect(lines[2][width - 1]).toBe("");
+    expect(lines[3]).toHaveLength(width);
+    expect(lines[3][width - 1]).toBe("");
+  });
+
+  it("selects sku on the model in the asset query", async () => {
+    await generateActiveAssetsCsv();
+    expect(mockAssetFind).toHaveBeenCalledWith(
+      expect.objectContaining({ include: expect.objectContaining({ model: { select: { name: true, sku: true } } }) })
+    );
+  });
+
+  it("is in the decommissioned export too, with matching cell counts", async () => {
+    mockAssetFind.mockResolvedValue([{ ...asset({ status: "DECOMMISSIONED", model: { name: "X", sku: "SKU-9" } }) }] as never);
+    const [header, row] = (await generateDecommissionedCsv()).split("\r\n").map((l) => l.split(";"));
+    expect(row).toHaveLength(header.length);
+    expect(row[header.indexOf("MODEL_SKU")]).toBe("SKU-9");
+  });
+
+  it("sits right after MODEL in the stock export", async () => {
+    vi.mocked(locationExportPathsBatch).mockResolvedValue(new Map());
+    mockStockFind.mockResolvedValue([
+      { type: null, manufacturer: null, model: { name: "M", sku: "S-1" }, quantity: 1, metadata: null, locationId: null, reservedForLocationId: null },
+      { type: null, manufacturer: null, model: null, quantity: 1, metadata: null, locationId: null, reservedForLocationId: null },
+    ] as never);
+    const [header, r1, r2] = (await generateStockCsv()).split("\r\n").map((l) => l.split(";"));
+    expect(header.indexOf("MODEL_SKU")).toBe(3);
+    expect(r1[3]).toBe("S-1");
+    expect(r2[3]).toBe("");
+  });
 });
 
 describe("generateActiveAssetsCsv()", () => {
@@ -276,21 +320,21 @@ describe("generateStockCsv()", () => {
     mockStockFind.mockResolvedValue([stockItem()] as never);
     const csv = await generateStockCsv();
     const lines = csv.split("\r\n");
-    expect(lines[0]).toBe("TYPE;BRAND;MODEL;SERIAL;QUANTITY;STORAGE_LOCATION;RESERVED_FOR;RESERVED_FI;MAC;NOTES;INVOICE_DATE;INVOICE_NUMBER");
+    expect(lines[0]).toBe("TYPE;BRAND;MODEL;MODEL_SKU;SERIAL;QUANTITY;STORAGE_LOCATION;RESERVED_FOR;RESERVED_FI;MAC;NOTES;INVOICE_DATE;INVOICE_NUMBER");
 
     const row = lines[1].split(";");
     expect(row[0]).toBe("Laptop");
     expect(row[1]).toBe("Dell");
     expect(row[2]).toBe("Latitude 5540");
-    expect(row[3]).toBe("SN-STK");
-    expect(row[4]).toBe("3");
-    expect(row[5]).toBe("Campus A - Building B");
-    expect(row[6]).toBe("Campus A - Building B - Room 101");
-    expect(row[7]).toBe("14.10.100.013");
-    expect(row[8]).toBe("11:22:33:44:55:66");
-    expect(row[9]).toBe("spare");
-    expect(row[10]).toBe("2024-05-01");
-    expect(row[11]).toBe("INV-STK");
+    expect(row[4]).toBe("SN-STK");
+    expect(row[5]).toBe("3");
+    expect(row[6]).toBe("Campus A - Building B");
+    expect(row[7]).toBe("Campus A - Building B - Room 101");
+    expect(row[8]).toBe("14.10.100.013");
+    expect(row[9]).toBe("11:22:33:44:55:66");
+    expect(row[10]).toBe("spare");
+    expect(row[11]).toBe("2024-05-01");
+    expect(row[12]).toBe("INV-STK");
   });
 
   it("leaves location/reserved/mac columns empty for unassigned items with no metadata", async () => {
@@ -311,12 +355,12 @@ describe("generateStockCsv()", () => {
     const row = csv.split("\r\n")[1].split(";");
     expect(row[0]).toBe(""); // TYPE
     expect(row[1]).toBe(""); // BRAND
-    expect(row[5]).toBe(""); // STORAGE_LOCATION
-    expect(row[6]).toBe(""); // RESERVED_FOR
-    expect(row[7]).toBe(""); // RESERVED_FI
-    expect(row[8]).toBe(""); // MAC
-    expect(row[9]).toBe(""); // NOTES
-    expect(row[10]).toBe(""); // INVOICE_DATE
+    expect(row[6]).toBe(""); // STORAGE_LOCATION
+    expect(row[7]).toBe(""); // RESERVED_FOR
+    expect(row[8]).toBe(""); // RESERVED_FI
+    expect(row[9]).toBe(""); // MAC
+    expect(row[10]).toBe(""); // NOTES
+    expect(row[11]).toBe(""); // INVOICE_DATE
   });
 
   it("treats malformed metadata as no mac addresses", async () => {
@@ -325,7 +369,7 @@ describe("generateStockCsv()", () => {
     ] as never);
     const csv = await generateStockCsv();
     const row = csv.split("\r\n")[1].split(";");
-    expect(row[8]).toBe(""); // MAC — parse failure falls back to empty
+    expect(row[9]).toBe(""); // MAC — parse failure falls back to empty
   });
 });
 
@@ -375,11 +419,13 @@ describe("CSV round-trip contract", () => {
     "MIC_TYPE", "FREQUENCY", "ROOM_LOCATION", "INTEGRATOR", "CONTACTPERSOON",
     "OWNER", "CRITICALITY", "END_OF_SUPPORT", "SUPPLIER",
   ];
+  // Export-only: the import ignores it, so it stays out of ASSET_CSV_COLUMNS.
+  const EXPORT_ONLY = ["MODEL_SKU"];
 
   it("export headers are a subset of import-recognized headers", async () => {
     const csv = await generateActiveAssetsCsv();
     const headers = csv.split("\r\n")[0].split(";");
-    const unknown = headers.filter((h) => !IMPORT_RECOGNIZED.includes(h));
+    const unknown = headers.filter((h) => !IMPORT_RECOGNIZED.includes(h) && !EXPORT_ONLY.includes(h));
     expect(unknown).toEqual([]);
   });
 
@@ -396,9 +442,9 @@ describe("CSV round-trip contract", () => {
 
     const csv = await generateActiveAssetsCsv();
     const lines = csv.split("\r\n");
-    expect(lines[0].endsWith("OWNER;CRITICALITY;END_OF_SUPPORT;SUPPLIER")).toBe(true);
+    expect(lines[0].endsWith("OWNER;CRITICALITY;END_OF_SUPPORT;SUPPLIER;MODEL_SKU")).toBe(true);
     const row = lines[1].split(";");
-    expect(row.slice(-4)).toEqual(["jane@x.y", "HIGH", "2030-06-30", "CampusStore"]);
+    expect(row.slice(-5, -1)).toEqual(["jane@x.y", "HIGH", "2030-06-30", "CampusStore"]);
   });
 });
 

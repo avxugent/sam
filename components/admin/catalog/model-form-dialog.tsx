@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SELECT_NONE } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { ModelPhotosManager } from "@/components/admin/catalog/model-photos-manager";
 import { readMergeConflict, type MergeConflict } from "@/components/admin/catalog/merge-conflict";
 import { apiFetch, jsonBody } from "@/lib/api-client";
 import { useApiErrorToast } from "@/components/ui/use-api-error-toast";
@@ -18,6 +19,7 @@ export type ModelFields = {
   typeId: string;
   manufacturerId: string | null;
   name: string;
+  sku: string | null;
   documentationUrl: string | null;
 };
 
@@ -47,6 +49,7 @@ export function ModelFormDialog({
   const [typeId, setTypeId] = useState(initial.typeId);
   const [manufacturerId, setManufacturerId] = useState(initial.manufacturerId ?? "");
   const [name, setName] = useState(initial.name);
+  const [sku, setSku] = useState(initial.sku ?? "");
   const [documentationUrl, setDocumentationUrl] = useState(initial.documentationUrl ?? "");
   const [saving, setSaving] = useState(false);
 
@@ -57,6 +60,7 @@ export function ModelFormDialog({
       typeId,
       manufacturerId: manufacturerId || null,
       name: name.trim(),
+      sku: sku.trim() || null,
       documentationUrl: documentationUrl.trim() || null,
     };
     const res = initial.id
@@ -113,6 +117,13 @@ export function ModelFormDialog({
             onChange={(e) => setName(e.target.value)}
             placeholder={t("namePlaceholder")}
           />
+          <Input
+            value={sku}
+            onChange={(e) => setSku(e.target.value)}
+            placeholder={t("skuPlaceholder")}
+            aria-label={t("sku")}
+            maxLength={100}
+          />
           <div className="space-y-1">
             <Input
               type="url"
@@ -121,6 +132,14 @@ export function ModelFormDialog({
               placeholder={t("documentationUrlPlaceholder")}
             />
             <p className="text-xs text-muted-foreground">{t("documentationRequiredHint")}</p>
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-sm font-medium">{t("photos")}</h3>
+            {initial.id ? (
+              <ModelPhotosManager modelId={initial.id} />
+            ) : (
+              <p className="text-xs text-muted-foreground">{t("photosSaveFirst")}</p>
+            )}
           </div>
         </div>
         <DialogFooter>

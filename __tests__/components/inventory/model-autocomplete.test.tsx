@@ -126,4 +126,24 @@ describe("<ModelAutocomplete />", () => {
     );
     expect(screen.queryByText("Dell PowerEdge R740")).not.toBeInTheDocument();
   });
+
+  it("shows an option's SKU next to its name and matches typed SKU text", async () => {
+    mockFetch.mockImplementation(() =>
+      jsonResp([
+        { id: "mo1", name: "Dell PowerEdge R740", typeId: "t1", manufacturerId: "m1", sku: "6511437" },
+        { id: "mo2", name: "HP ProLiant DL380", typeId: "t1", manufacturerId: "m2", sku: null },
+      ])
+    );
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    const input = screen.getByPlaceholderText("model placeholder");
+    await user.click(input);
+    expect(await screen.findByText("6511437")).toBeInTheDocument();
+    expect(screen.getByText("HP ProLiant DL380")).toBeInTheDocument();
+
+    await user.type(input, "6511");
+    expect(screen.getByText("6511437")).toBeInTheDocument();
+    expect(screen.queryByText("HP ProLiant DL380")).not.toBeInTheDocument();
+  });
 });

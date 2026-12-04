@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ATTACHMENT_EXTENSIONS, ATTACHMENT_MIME_TYPES, contentMatchesType, safeFilename } from "@/lib/uploads/policy";
+import { ATTACHMENT_EXTENSIONS, ATTACHMENT_MIME_TYPES, contentDispositionHeader, contentMatchesType, safeFilename } from "@/lib/uploads/policy";
 
 describe("contentMatchesType()", () => {
   it("accepts content that starts like its type", () => {
@@ -48,5 +48,20 @@ describe("safeFilename()", () => {
   it("replaces header-breaking characters and caps the length", () => {
     expect(safeFilename('a"b\\c\r\nd.pdf')).toBe("a_b_c__d.pdf");
     expect(safeFilename("x".repeat(300))).toHaveLength(255);
+  });
+});
+
+describe("contentDispositionHeader()", () => {
+  it("keeps an ASCII name in both parameters", () => {
+    expect(contentDispositionHeader("inline", "report 2.pdf")).toBe(
+      `inline; filename="report 2.pdf"; filename*=UTF-8''report%202.pdf`
+    );
+  });
+
+  it("replaces non-ASCII in the plain parameter and keeps it in filename*", () => {
+    const value = contentDispositionHeader("attachment", "Café 照片.png");
+    expect(value).toBe(`attachment; filename="Caf_ __.png"; filename*=UTF-8''${encodeURIComponent("Café 照片.png")}`);
+    // A header value must be a ByteString, or the response constructor throws.
+    expect(() => new Headers({ "Content-Disposition": value })).not.toThrow();
   });
 });

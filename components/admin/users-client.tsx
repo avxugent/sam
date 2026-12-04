@@ -148,7 +148,11 @@ export function UsersClient({
   async function handleDelete(id: string) {
     const res = await apiFetch(`/api/users/${id}`, { method: "DELETE" });
     if (!res.ok) {
-      showApiError(res.error);
+      if (res.error.code === "userHasRecords") {
+        toast({ title: tCommon("error"), description: t("deleteHasRecords"), variant: "destructive" });
+      } else {
+        showApiError(res.error);
+      }
       return;
     }
     applyChange((prev) => prev.filter((u) => u.id !== id));

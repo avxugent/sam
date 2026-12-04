@@ -5,6 +5,9 @@ import userEvent from "@testing-library/user-event";
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 const mockToast = vi.hoisted(() => vi.fn());
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: mockToast }) }));
+vi.mock("@/components/admin/catalog/model-photos-manager", () => ({
+  ModelPhotosManager: ({ modelId }: { modelId: string }) => <div>photos-manager-{modelId}</div>,
+}));
 vi.mock("@/lib/api-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api-client")>()),
   apiFetch: vi.fn(),
@@ -17,8 +20,8 @@ const mockApiFetch = vi.mocked(apiFetch);
 
 const TYPES = [{ id: "t1", name: "Laptop" }, { id: "t2", name: "Desktop" }];
 const MANUFACTURERS = [{ id: "mf1", name: "Dell" }, { id: "mf2", name: "HP" }];
-const NEW = { id: null, typeId: "", manufacturerId: null, name: "", documentationUrl: null };
-const EXISTING = { id: "m1", typeId: "t1", manufacturerId: "mf1", name: "Latitude", documentationUrl: "https://docs.example.com" };
+const NEW = { id: null, typeId: "", manufacturerId: null, name: "", sku: null, documentationUrl: null };
+const EXISTING = { id: "m1", typeId: "t1", manufacturerId: "mf1", name: "Latitude", sku: null, documentationUrl: "https://docs.example.com" };
 
 function renderDialog(initial: Parameters<typeof ModelFormDialog>[0]["initial"] = NEW) {
   const props = { onClose: vi.fn(), onSaved: vi.fn(), onMergeConflict: vi.fn() };
@@ -48,7 +51,7 @@ describe("ModelFormDialog create", () => {
   });
 
   it("POSTs the trimmed model and reports it saved", async () => {
-    const saved = { id: "m9", typeId: "t2", manufacturerId: "mf2", name: "Elite", documentationUrl: "https://hp.example" };
+    const saved = { id: "m9", typeId: "t2", manufacturerId: "mf2", name: "Elite", sku: null, documentationUrl: "https://hp.example" };
     mockApiFetch.mockResolvedValue({ ok: true, status: 201, data: saved });
     const props = renderDialog();
     const [typeBox, manufacturerBox] = screen.getAllByRole("combobox");
@@ -61,7 +64,7 @@ describe("ModelFormDialog create", () => {
     await waitFor(() => expect(props.onSaved).toHaveBeenCalledWith(saved));
     expect(mockApiFetch.mock.calls[0][0]).toBe("/api/models");
     expect(mockApiFetch.mock.calls[0][1]!.method).toBe("POST");
-    expect(body(0)).toEqual({ typeId: "t2", manufacturerId: "mf2", name: "Elite", documentationUrl: "https://hp.example" });
+    expect(body(0)).toEqual({ typeId: "t2", manufacturerId: "mf2", name: "Elite", sku: null, documentationUrl: "https://hp.example" });
   });
 
   it("shows the API error and never offers a merge on create", async () => {
@@ -80,6 +83,36 @@ describe("ModelFormDialog create", () => {
   });
 });
 
+describe("ModelFormDialog SKU and photos", () => {
+  it("sends a typed SKU trimmed and a cleared SKU as null", async () => {
+    mockApiFetch.mockResolvedValue({ ok: true, status: 200, data: EXISTING });
+    renderDialog({ ...EXISTING, sku: "ABC-1" });
+    const sku = screen.getByPlaceholderText("skuPlaceholder");
+    expect(sku).toHaveValue("ABC-1");
+    await userEvent.clear(sku);
+    await userEvent.type(sku, " XY-2 ");
+    await userEvent.click(screen.getByRole("button", { name: "save" }));
+    await waitFor(() => expect(mockApiFetch).toHaveBeenCalledTimes(1));
+    expect(body(0).sku).toBe("XY-2");
+    await userEvent.clear(sku);
+    await userEvent.click(screen.getByRole("button", { name: "save" }));
+    await waitFor(() => expect(mockApiFetch).toHaveBeenCalledTimes(2));
+    expect(body(1).sku).toBeNull();
+  });
+
+  it("asks to save a new model before adding photos", () => {
+    renderDialog();
+    expect(screen.getByText("photosSaveFirst")).toBeInTheDocument();
+    expect(screen.queryByText(/photos-manager/)).not.toBeInTheDocument();
+  });
+
+  it("shows the photo manager when editing", () => {
+    renderDialog(EXISTING);
+    expect(screen.getByText("photos-manager-m1")).toBeInTheDocument();
+    expect(screen.queryByText("photosSaveFirst")).not.toBeInTheDocument();
+  });
+});
+
 describe("ModelFormDialog edit", () => {
   it("PUTs the edited model, sending a cleared manufacturer and URL as null", async () => {
     mockApiFetch.mockResolvedValue({ ok: true, status: 200, data: { ...EXISTING, manufacturerId: null, documentationUrl: null } });
@@ -93,7 +126,7 @@ describe("ModelFormDialog edit", () => {
     await waitFor(() => expect(props.onSaved).toHaveBeenCalled());
     expect(mockApiFetch.mock.calls[0][0]).toBe("/api/models/m1");
     expect(mockApiFetch.mock.calls[0][1]!.method).toBe("PUT");
-    expect(body(0)).toEqual({ typeId: "t1", manufacturerId: null, name: "Latitude", documentationUrl: null });
+    expect(body(0)).toEqual({ typeId: "t1", manufacturerId: null, name: "Latitude", sku: null, documentationUrl: null });
   });
 
   it("hands a rename conflict to onMergeConflict instead of toasting", async () => {

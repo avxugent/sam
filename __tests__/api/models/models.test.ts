@@ -57,6 +57,7 @@ describe("GET /api/models", () => {
         name: "UltraSharp U2722D",
         typeId: "t1",
         manufacturerId: "m1",
+        sku: "6511437",
         type: { name: "Monitor" },
         manufacturer: { name: "Dell" },
       },
@@ -65,18 +66,20 @@ describe("GET /api/models", () => {
     const res = await GET(getReq({ typeId: "t1", manufacturerId: "m1" }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([
-      { id: "mo1", name: "UltraSharp U2722D", typeId: "t1", manufacturerId: "m1", typeName: "Monitor", manufacturerName: "Dell" },
+      { id: "mo1", name: "UltraSharp U2722D", typeId: "t1", manufacturerId: "m1", typeName: "Monitor", manufacturerName: "Dell", sku: "6511437" },
     ]);
     expect(mockFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { typeId: "t1", manufacturerId: "m1" } })
     );
   });
 
-  it("applies the search term as a name filter", async () => {
+  it("matches the search term against name or SKU", async () => {
     mockAuth.mockResolvedValue(session() as never);
-    await GET(getReq({ q: "Dell" }));
+    await GET(getReq({ q: "6511" }));
     expect(mockFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ name: { contains: "Dell" } }) })
+      expect.objectContaining({
+        where: expect.objectContaining({ OR: [{ name: { contains: "6511" } }, { sku: { contains: "6511" } }] }),
+      })
     );
   });
 
@@ -92,6 +95,27 @@ describe("GET /api/models", () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe("Invalid input");
     expect(mockFindMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/models sku", () => {
+  it("stores a trimmed SKU", async () => {
+    mockAuth.mockResolvedValue(session("ADMIN") as never);
+    mockTypeFindUnique.mockResolvedValue({ name: "Monitor" } as never);
+    mockFindFirst.mockResolvedValue(null as never);
+    mockCreate.mockResolvedValue({ id: "mo1", name: "X" } as never);
+    const res = await POST(postReq({ typeId: "t1", name: "X", sku: " 6511437 " }));
+    expect(res.status).toBe(201);
+    expect(mockCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ sku: "6511437" }),
+    });
+  });
+
+  it("400 for a SKU over 100 characters", async () => {
+    mockAuth.mockResolvedValue(session("ADMIN") as never);
+    const res = await POST(postReq({ typeId: "t1", name: "X", sku: "x".repeat(101) }));
+    expect(res.status).toBe(400);
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 });
 
@@ -145,7 +169,7 @@ describe("POST /api/models", () => {
 
     const res = await POST(postReq({ typeId: "t1", manufacturerId: "m1", name: "UltraSharp U2722D" }));
     expect(res.status).toBe(201);
-    expect(mockCreate).toHaveBeenCalledWith({ data: { typeId: "t1", manufacturerId: "m1", name: "UltraSharp U2722D", documentationUrl: null } });
+    expect(mockCreate).toHaveBeenCalledWith({ data: { typeId: "t1", manufacturerId: "m1", name: "UltraSharp U2722D", documentationUrl: null, sku: null } });
   });
 
   it("passes documentationUrl through when provided", async () => {
@@ -157,7 +181,7 @@ describe("POST /api/models", () => {
     const res = await POST(postReq({ typeId: "t1", name: "UltraSharp U2722D", documentationUrl: "https://docs.example.com/u2722d" }));
     expect(res.status).toBe(201);
     expect(mockCreate).toHaveBeenCalledWith({
-      data: { typeId: "t1", manufacturerId: null, name: "UltraSharp U2722D", documentationUrl: "https://docs.example.com/u2722d" },
+      data: { typeId: "t1", manufacturerId: null, name: "UltraSharp U2722D", documentationUrl: "https://docs.example.com/u2722d", sku: null },
     });
   });
 

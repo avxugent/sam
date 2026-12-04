@@ -30,7 +30,7 @@ SSO users (signed in via Microsoft) cannot have their password changed through S
 
 ### Deleting a user
 
-Click the **trash icon** on a user row and confirm. Deleted users' audit log entries are retained.
+Click the **trash icon** on a user row and confirm. Deleted users' audit log entries are retained. A user who uploaded attachments or model photos, or who is the performer on work log entries, cannot be deleted: those records keep pointing at them. Change their role to Viewer instead.
 
 ### SSO users
 
@@ -83,6 +83,8 @@ Models are a fixed list, scoped by asset type and manufacturer — assets and st
 
 - **Filter** — narrow the list by asset type and/or manufacturer using the two dropdowns above the list.
 - **Create / Edit / Delete** — click **Add model**, or the pencil icon on a row, to set its asset type, manufacturer, and name. Deletion is blocked while any asset or stock item still references the model.
+- **SKU** — an optional SKU / part number, shown next to the model in the list. It is not unique: several models may share one.
+- **Photos** — when editing a model, add JPEG, PNG or WebP photos (up to 50 MB each). The first photo is the main one; use **Make main** on another photo to move it to the front, or the bin icon to remove a photo (after confirmation). A new model must be saved first before photos can be added. Photos move along when models are merged.
 - **Merge** — editing a model's type, manufacturer, and/or name to a combination that already exists offers to merge the two instead of blocking the save; every asset and stock item from the source model is reassigned to the target, then the source is deleted. If the merge crosses asset types (correcting a model that was filed under the wrong type), those assets and stock items are moved to the target's type along with it — in one step, no need to retype them separately first.
 - **Possible duplicates** — below the list, spellings that look similar (typos, abbreviations) are surfaced for review, with a one-click merge if they're really the same model. Only models under the same asset type are ever compared — the same name under two different types is a legitimate distinct catalog entry, never a suggested merge. Each entry shows its manufacturer as context, since spelling similarity alone can't tell apart genuinely different products (e.g. "...RX" vs "...TX" variants).
 

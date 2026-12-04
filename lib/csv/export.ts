@@ -52,7 +52,7 @@ function buildLocationHierarchy(locationId: string, locationMap: Map<string, Loc
 const ASSET_EXPORT_INCLUDE = {
   type: { select: { name: true } },
   manufacturer: { select: { name: true } },
-  model: { select: { name: true } },
+  model: { select: { name: true, sku: true } },
   supplier: { select: { name: true } },
   macAddresses: { select: { address: true } },
   customFields: { select: { key: true, value: true } },
@@ -67,7 +67,10 @@ function locationCells(loc: LocationRow, locationMap: Map<string, LocationRow>):
   return [hierarchy.campus, hierarchy.building, hierarchy.room || loc.name, loc.fiNumber ?? ""];
 }
 
-/** One cell per entry in ASSET_CSV_COLUMNS. */
+/** Export-only: the import ignores it (it is not in ASSET_CSV_COLUMNS). */
+const ASSET_EXPORT_COLUMNS = [...ASSET_CSV_COLUMNS, "MODEL_SKU"];
+
+/** One cell per entry in ASSET_EXPORT_COLUMNS. */
 function assetCells(
   asset: ExportAsset,
   locationMap: Map<string, LocationRow>,
@@ -92,6 +95,7 @@ function assetCells(
     asset.criticality ?? "",
     formatDateCell(asset.endOfSupportDate),
     asset.supplier?.name ?? "",
+    asset.model?.sku ?? "",
   ];
 }
 
@@ -136,14 +140,14 @@ export async function generateActiveAssetsCsv(): Promise<string> {
     if (locationsWithAssets.has(loc.id) || parentIds.has(loc.id)) continue;
 
     const cells = locationCells(loc, locationMap);
-    rows.push([...cells, ...Array(ASSET_CSV_COLUMNS.length - cells.length).fill("")]);
+    rows.push([...cells, ...Array(ASSET_EXPORT_COLUMNS.length - cells.length).fill("")]);
   }
 
-  return toCsv(ASSET_CSV_COLUMNS, rows);
+  return toCsv(ASSET_EXPORT_COLUMNS, rows);
 }
 
 const DECOMMISSIONED_COLUMNS = [
-  ...ASSET_CSV_COLUMNS,
+  ...ASSET_EXPORT_COLUMNS,
   "DECOMMISSIONED_AT", "DECOMMISSION_NOTE", "DISPOSAL_METHOD", "DECOMMISSIONED_BY", "LAST_LOCATION", "LAST_FI_NUMBER",
 ];
 
@@ -183,7 +187,7 @@ export async function generateDecommissionedCsv(): Promise<string> {
 }
 
 const STOCK_COLUMNS = [
-  "TYPE", "BRAND", "MODEL", "SERIAL", "QUANTITY", "STORAGE_LOCATION",
+  "TYPE", "BRAND", "MODEL", "MODEL_SKU", "SERIAL", "QUANTITY", "STORAGE_LOCATION",
   "RESERVED_FOR", "RESERVED_FI", "MAC", "NOTES", "INVOICE_DATE", "INVOICE_NUMBER",
 ];
 
@@ -193,7 +197,7 @@ export async function generateStockCsv(): Promise<string> {
     include: {
       type: { select: { name: true } },
       manufacturer: { select: { name: true } },
-      model: { select: { name: true } },
+      model: { select: { name: true, sku: true } },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -228,6 +232,7 @@ export async function generateStockCsv(): Promise<string> {
       item.type?.name ?? "",
       item.manufacturer?.name ?? "",
       item.model?.name ?? "",
+      item.model?.sku ?? "",
       item.serialNumber ?? "",
       String(item.quantity),
       storageLocation,

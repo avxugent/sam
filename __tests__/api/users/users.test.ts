@@ -164,15 +164,49 @@ describe("DELETE /api/users/[id]", () => {
     expect((await DELETE(req("DELETE"), params())).status).toBe(404);
   });
 
+  const noRecords = { attachments: 0, modelImages: 0, workLogs: 0 };
+
   it("refuses to delete the last admin", async () => {
-    user.findUnique.mockResolvedValue({ role: "ADMIN", email: "a@x.com" } as never);
+    user.findUnique.mockResolvedValue({ role: "ADMIN", email: "a@x.com", _count: noRecords } as never);
     user.count.mockResolvedValue(1 as never);
     expect((await DELETE(req("DELETE"), params())).status).toBe(400);
     expect(user.delete).not.toHaveBeenCalled();
   });
 
+  it("refuses a user still linked to attachments, model photos or work logs", async () => {
+    user.findUnique.mockResolvedValue({
+      role: "EDITOR", email: "e@x.com", _count: { attachments: 3, modelImages: 1, workLogs: 12 },
+    } as never);
+    user.count.mockResolvedValue(1 as never);
+    const res = await DELETE(req("DELETE"), params());
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.code).toBe("userHasRecords");
+    expect(body.error).toContain("3 attachments, 1 model photo and 12 work log entries");
+    expect(user.delete).not.toHaveBeenCalled();
+  });
+
+  it("names only the kinds of record the user has", async () => {
+    user.findUnique.mockResolvedValue({
+      role: "EDITOR", email: "e@x.com", _count: { attachments: 0, modelImages: 2, workLogs: 0 },
+    } as never);
+    user.count.mockResolvedValue(1 as never);
+    const body = await (await DELETE(req("DELETE"), params())).json();
+    expect(body.error).toContain("linked to 2 model photos and");
+  });
+
+  it("refuses when a record was linked after the check (foreign key error)", async () => {
+    user.findUnique.mockResolvedValue({ role: "VIEWER", email: "v@x.com", _count: noRecords } as never);
+    user.count.mockResolvedValue(1 as never);
+    user.delete.mockRejectedValueOnce(Object.assign(new Error("fk"), { code: "P2003" }) as never);
+    const res = await DELETE(req("DELETE"), params());
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe("userHasRecords");
+    expect(logAudit).not.toHaveBeenCalled();
+  });
+
   it("deletes and audits", async () => {
-    user.findUnique.mockResolvedValue({ role: "VIEWER", email: "v@x.com" } as never);
+    user.findUnique.mockResolvedValue({ role: "VIEWER", email: "v@x.com", _count: noRecords } as never);
     user.count.mockResolvedValue(1 as never);
     const res = await DELETE(req("DELETE"), params());
     expect(res.status).toBe(200);

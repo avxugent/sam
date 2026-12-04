@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { AttachmentGallery } from "@/components/attachments/attachment-gallery";
 import type { Attachment } from "@/components/attachments/attachment";
 import { AssetFormDialog } from "@/components/assets/asset-form-dialog";
+import { ModelPhotos } from "@/components/inventory/model-photos";
 import { RemoveAssetDialog } from "@/components/assets/remove-asset-dialog";
 import { formatDate } from "@/lib/dates";
 import {
@@ -255,6 +256,10 @@ export function AssetDetailClient({
           </div>
         </div>
 
+        {asset.model && (
+          <ModelPhotos modelId={asset.model.id} modelName={asset.model.name} images={asset.model.images} />
+        )}
+
         {editable && !isDecommissioned && (
           <div className="flex gap-2 flex-wrap justify-end">
             {!isInRepair && (
@@ -332,6 +337,9 @@ export function AssetDetailClient({
                   {asset.model ? (
                     <span className="inline-flex items-center gap-1.5">
                       {asset.model.name}
+                      {asset.model.sku && (
+                        <span className="font-mono text-[12px] text-muted-foreground">{asset.model.sku}</span>
+                      )}
                       {!asset.model.documentationUrl && (
                         <TriangleAlert
                           className="h-3.5 w-3.5 text-warning flex-shrink-0"
@@ -563,7 +571,7 @@ export function AssetDetailClient({
           </InfoCard>
 
           <InfoCard icon={<History className="h-3.5 w-3.5" />} title={tHistory("title")}>
-            <AssetHistoryTimeline assetId={asset.id} />
+            <AssetHistoryTimeline historyUrl={`/api/assets/${asset.id}/history`} />
           </InfoCard>
 
           {attachments.length > 0 && (

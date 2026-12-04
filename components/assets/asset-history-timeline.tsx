@@ -69,14 +69,14 @@ export function historyLabelKey(entry: AuditLogEntry): string {
   return "edited";
 }
 
-export function AssetHistoryTimeline({ assetId }: { assetId: string }) {
+export function AssetHistoryTimeline({ historyUrl }: { historyUrl: string }) {
   const t = useTranslations("history");
   const [entries, setEntries] = useState<AuditLogEntry[] | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch<AuditLogEntry[]>(`/api/assets/${assetId}/history`).then((res) => {
+    apiFetch<AuditLogEntry[]>(historyUrl).then((res) => {
       if (cancelled) return;
       if (res.ok) setEntries(res.data);
       else setError(true);
@@ -84,7 +84,7 @@ export function AssetHistoryTimeline({ assetId }: { assetId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [assetId]);
+  }, [historyUrl]);
 
   if (error) {
     return <p className="text-[12.5px] text-subtle">{t("error")}</p>;

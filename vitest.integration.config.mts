@@ -15,6 +15,9 @@ export default defineConfig({
   test: {
     environment: "node",
     pool: "forks",
+    // The files share one database, and concurrent fixture cleanups of the
+    // location tree can deadlock in InnoDB: run the files one at a time.
+    fileParallelism: false,
     include: ["__tests__/integration/**/*.int.test.ts"],
     testTimeout: 30000,
     hookTimeout: 30000,

@@ -142,4 +142,19 @@ describe("POST /api/models/[id]/merge", () => {
     expect(vi.mocked(moveModelImages).mock.invocationCallOrder[0]).toBeLessThan(del);
     expect(vi.mocked(inheritSku).mock.invocationCallOrder[0]).toBeLessThan(del);
   });
+
+  it("records the moved photos and a taken-over SKU in the audit entry", async () => {
+    mockAuth.mockResolvedValue(session() as never);
+    vi.mocked(prisma.model.findUnique)
+      .mockResolvedValueOnce({ id: "mo1", name: "A", typeId: "t" } as never)
+      .mockResolvedValueOnce({ id: "mo2", name: "B", typeId: "t" } as never);
+    vi.mocked(moveModelImages).mockResolvedValueOnce(2);
+    vi.mocked(inheritSku).mockResolvedValueOnce("6511437");
+
+    const res = await POST(post({ targetId: "mo2" }), { params: params() });
+    expect(await res.json()).toMatchObject({ ok: true, photosMoved: 2 });
+    expect(vi.mocked(logAudit).mock.calls[0][0].detail).toEqual({
+      snapshot: expect.objectContaining({ "Merged into": "B", "Photos moved": 2, "SKU taken over": "6511437" }),
+    });
+  });
 });

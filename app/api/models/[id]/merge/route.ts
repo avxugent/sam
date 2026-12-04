@@ -29,7 +29,7 @@ export async function POST(
   const retyped = source.typeId !== target.typeId;
   const data = retyped ? { modelId: targetId, typeId: target.typeId } : { modelId: targetId };
 
-  const { assetsMoved, stockItemsMoved } = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+  const { assetsMoved, stockItemsMoved, photosMoved, skuTaken } = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const assetResult = await tx.asset.updateMany({
       where: { modelId: id },
       data,
@@ -39,13 +39,13 @@ export async function POST(
       data,
     });
     // Before the delete: ModelImage cascades from Model.
-    await moveModelImages(tx, id, targetId);
-    await inheritSku(tx, id, targetId);
+    const photosMoved = await moveModelImages(tx, id, targetId);
+    const skuTaken = await inheritSku(tx, id, targetId);
     await tx.model.delete({ where: { id } });
-    return { assetsMoved: assetResult.count, stockItemsMoved: stockResult.count };
+    return { assetsMoved: assetResult.count, stockItemsMoved: stockResult.count, photosMoved, skuTaken };
   });
 
-  const counts = { assetsMoved, stockItemsMoved };
+  const counts = { assetsMoved, stockItemsMoved, photosMoved };
   await logAudit({
     session,
     req,
@@ -53,7 +53,10 @@ export async function POST(
     entityType: "Model",
     entityId: id,
     entityName: source.name,
-    detail: mergeAuditDetail(target.name, counts, retyped ? { "Retyped to": target.typeId } : {}),
+    detail: mergeAuditDetail(target.name, counts, {
+      ...(retyped ? { "Retyped to": target.typeId } : {}),
+      ...(skuTaken ? { "SKU taken over": skuTaken } : {}),
+    }),
   });
 
   return mergeResponse(counts);

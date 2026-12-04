@@ -135,7 +135,7 @@ Fixed lookup table for the Asset/StockItem "model" field, scoped by `(typeId, ma
 | `DELETE` | `/api/models/[id]/images/[imageId]` | MAINTAINER | Delete the stored file, then the row, and renumber the remaining photos; `502` (row kept) when storage fails, `404` for an image of another model |
 | `PUT` | `/api/models/[id]/images/order` | MAINTAINER | Body `{ imageIds }` (max 100) — must list every photo of the model exactly once, otherwise `400`; returns the photos in the new order |
 
-Every merge endpoint takes `{ targetId }` and returns `{ ok: true, assetsMoved, … }` with the counts that apply — `stockItemsMoved`, `modelsMoved`, `modelsFolded`, `sublocationsMoved` — and logs a `DELETE` audit entry on the source with the same counts.
+Every merge endpoint takes `{ targetId }` and returns `{ ok: true, assetsMoved, … }` with the counts that apply — `stockItemsMoved`, `modelsMoved`, `modelsFolded`, `sublocationsMoved`, `photosMoved` (model photos carried onto the target model) — and logs a `DELETE` audit entry on the source with the same counts (a model merge also notes a SKU the target took over).
 
 ---
 

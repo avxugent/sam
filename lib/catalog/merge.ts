@@ -46,6 +46,8 @@ export type MergeCounts = {
   /** Source models folded into a same-named model under the target. */
   modelsFolded?: number;
   sublocationsMoved?: number;
+  /** Model photos moved onto the target model (a model merge, or folded models). */
+  photosMoved?: number;
 };
 
 /** The body every merge endpoint returns. */
@@ -57,6 +59,7 @@ const MERGE_COUNT_LABELS: Record<keyof MergeCounts, string> = {
   modelsMoved: "Models moved",
   modelsFolded: "Models folded",
   sublocationsMoved: "Sub-locations moved",
+  photosMoved: "Photos moved",
 };
 
 export function mergeResponse(counts: MergeCounts): NextResponse {

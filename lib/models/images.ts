@@ -52,15 +52,17 @@ export async function moveModelImages(
   return images.length;
 }
 
-/** A merge target without a SKU takes the source's. */
+/** A merge target without a SKU takes the source's; returns the SKU it took, or null. */
 export async function inheritSku(
   tx: Prisma.TransactionClient,
   fromModelId: string,
   toModelId: string,
-): Promise<void> {
+): Promise<string | null> {
   const from = await tx.model.findUnique({ where: { id: fromModelId }, select: { sku: true } });
   const to = await tx.model.findUnique({ where: { id: toModelId }, select: { sku: true } });
   if (from?.sku && to && to.sku === null) {
     await tx.model.update({ where: { id: toModelId }, data: { sku: from.sku } });
+    return from.sku;
   }
+  return null;
 }

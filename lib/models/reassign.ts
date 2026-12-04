@@ -9,16 +9,18 @@ import { moveModelImages, inheritSku } from "@/lib/models/images";
  * moved. Without this, deleting the source type fails on the RESTRICT foreign
  * key, and deleting the source manufacturer silently nulls the models' brand.
  *
- * Returns how many source models were moved and how many were folded.
+ * Returns how many source models were moved and folded, and how many photos
+ * the folded ones carried over.
  */
 export async function reassignModels(
   tx: Prisma.TransactionClient,
   from: { typeId: string } | { manufacturerId: string },
   to: { typeId: string } | { manufacturerId: string }
-): Promise<{ modelsMoved: number; modelsFolded: number }> {
+): Promise<{ modelsMoved: number; modelsFolded: number; photosMoved: number }> {
   const sources = await tx.model.findMany({ where: from, select: { id: true, name: true, typeId: true, manufacturerId: true } });
   let modelsMoved = 0;
   let modelsFolded = 0;
+  let photosMoved = 0;
 
   for (const source of sources) {
     const destination = { typeId: source.typeId, manufacturerId: source.manufacturerId, ...to };
@@ -27,7 +29,7 @@ export async function reassignModels(
       await tx.asset.updateMany({ where: { modelId: source.id }, data: { modelId: existing.id } });
       await tx.stockItem.updateMany({ where: { modelId: source.id }, data: { modelId: existing.id } });
       // Before the delete: ModelImage cascades from Model.
-      await moveModelImages(tx, source.id, existing.id);
+      photosMoved += await moveModelImages(tx, source.id, existing.id);
       await inheritSku(tx, source.id, existing.id);
       await tx.model.delete({ where: { id: source.id } });
       modelsFolded++;
@@ -37,5 +39,5 @@ export async function reassignModels(
     }
   }
 
-  return { modelsMoved, modelsFolded };
+  return { modelsMoved, modelsFolded, photosMoved };
 }

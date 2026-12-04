@@ -66,7 +66,7 @@ describe("inheritSku", () => {
     tx.model.findUnique
       .mockResolvedValueOnce({ sku: "A" })
       .mockResolvedValueOnce({ sku: null });
-    await inheritSku(asTx(tx), "src", "dst");
+    expect(await inheritSku(asTx(tx), "src", "dst")).toBe("A");
     expect(tx.model.update).toHaveBeenCalledWith({ where: { id: "dst" }, data: { sku: "A" } });
   });
   it("keeps the target's own sku", async () => {
@@ -74,7 +74,7 @@ describe("inheritSku", () => {
     tx.model.findUnique
       .mockResolvedValueOnce({ sku: "A" })
       .mockResolvedValueOnce({ sku: "B" });
-    await inheritSku(asTx(tx), "src", "dst");
+    expect(await inheritSku(asTx(tx), "src", "dst")).toBeNull();
     expect(tx.model.update).not.toHaveBeenCalled();
   });
   it("does nothing when neither has a sku", async () => {

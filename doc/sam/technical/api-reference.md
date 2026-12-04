@@ -294,7 +294,7 @@ Actions recorded: `CREATE`, `UPDATE`, `DELETE`, `IMPORT`, `EXPORT`, plus authent
 
 | Method | Path | Min role | Description |
 |---|---|---|---|
-| `GET` | `/api/search?q=…` | VIEWER | Full-text search across assets and locations; `q` over 200 characters is a `400` |
+| `GET` | `/api/search?q=…` | VIEWER | Full-text search across assets (including the model SKU), locations and stock items (model name, SKU, serial; 20 per page, returned as `stock`, `totalStock`, `stockPages`); `q` over 200 characters is a `400` |
 
 ---
 

@@ -39,16 +39,28 @@ type LocationResult = {
   _count: { assets: number; children: number };
 };
 
+type StockResult = {
+  id: string;
+  serialNumber: string | null;
+  quantity: number;
+  model: { id: string; name: string; sku: string | null };
+  type: { id: string; name: string };
+  location: { id: string; name: string };
+};
+
 type SearchResponse = {
   query: string;
   assets: AssetResult[];
   locations: LocationResult[];
+  stock: StockResult[];
   total: number;
   totalAssets: number;
   totalLocations: number;
+  totalStock: number;
   page: number;
   assetPages: number;
   locationPages: number;
+  stockPages: number;
 };
 
 function Highlight({ text, query }: { text: string; query: string }) {
@@ -244,6 +256,55 @@ export function SearchResults() {
                 })}
               </div>
               <Pagination page={results.page} totalPages={results.assetPages} onPage={goToPage} />
+            </section>
+          )}
+
+          {results.stock.length > 0 && (
+            <section>
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground mb-[10px]">
+                {t("stock")}
+                <span className="ml-2 font-normal normal-case tracking-normal text-subtle">
+                  ({results.totalStock})
+                </span>
+              </h2>
+              <div className="bg-card border border-border rounded-[10px] overflow-hidden mb-[4px]">
+                {results.stock.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/stock/${item.id}`}
+                    className="flex items-center gap-[14px] px-[18px] py-[13px] hover:bg-background transition-colors border-b border-border last:border-0 group"
+                  >
+                    <div className="w-[34px] h-[34px] rounded-[8px] bg-primary-tint flex items-center justify-center flex-shrink-0">
+                      <Package className="h-4 w-4 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[13.5px] font-semibold text-foreground truncate block">
+                        <Highlight text={item.model.name} query={q} />
+                      </span>
+                      <span className="text-[12px] text-muted-foreground truncate block">
+                        {[item.type.name, item.location.name].join(" · ")}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      {item.model.sku && (
+                        <span className="font-mono text-[11px] text-muted-foreground">
+                          <Highlight text={item.model.sku} query={q} />
+                        </span>
+                      )}
+                      {item.serialNumber && (
+                        <span className="font-mono text-[11px] text-muted-foreground">
+                          <Highlight text={item.serialNumber} query={q} />
+                        </span>
+                      )}
+                      <span className="text-[11px] font-semibold bg-primary-tint text-primary px-2 py-0.5 rounded-[5px]">
+                        ×{item.quantity}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+              <Pagination page={results.page} totalPages={results.stockPages} onPage={goToPage} />
             </section>
           )}
 

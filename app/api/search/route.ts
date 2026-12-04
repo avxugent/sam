@@ -8,10 +8,15 @@
  *   - custom field keys and values
  *   - location name and FI number (the asset's direct location)
  *
+ *   - the model's SKU (the code on the box label)
+ *
  * Also searches locations independently:
  *   - name, description, fiNumber, address, city
  *
- * Returns paginated results (50 assets / 20 locations per page). Pages are cut
+ * And stock items independently:
+ *   - model name, model SKU, serial number
+ *
+ * Returns paginated results (50 assets / 20 locations / 20 stock items per page). Pages are cut
  * from the matches ordered by most recently updated; assets within a page are
  * then ranked by relevance (weighted matching fields, most specific first).
  * Ranking globally would require loading every match, so it is page-local.
@@ -29,6 +34,7 @@ import { invalidInput } from "@/lib/route-helpers";
 
 const ASSET_PAGE_SIZE = 50;
 const LOCATION_PAGE_SIZE = 20;
+const STOCK_PAGE_SIZE = 20;
 const MIN_QUERY_LENGTH = 2;
 
 const querySchema = z.object({
@@ -39,7 +45,7 @@ const querySchema = z.object({
 
 const ASSET_SELECT = {
   id: true,
-  model: { select: { id: true, name: true } },
+  model: { select: { id: true, name: true, sku: true } },
   serialNumber: true,
   hostname: true,
   invoiceNumber: true,
@@ -78,6 +84,7 @@ const ASSET_SEARCH_FIELDS: {
   snippet?: (a: SearchAsset, ql: string) => string;
 }[] = [
   { where: (q) => ({ model: { name: { contains: q } } }), weight: 10, matches: (a, ql) => hit(a.model?.name, ql), snippet: (a) => `Model: ${a.model?.name}` },
+  { where: (q) => ({ model: { sku: { contains: q } } }), weight: 10, matches: (a, ql) => hit(a.model?.sku, ql), snippet: (a) => `SKU: ${a.model?.sku}` },
   { where: (q) => ({ serialNumber: { contains: q } }), weight: 10, matches: (a, ql) => hit(a.serialNumber, ql), snippet: (a) => `S/N: ${a.serialNumber}` },
   { where: (q) => ({ hostname: { contains: q } }), weight: 10, matches: (a, ql) => hit(a.hostname, ql), snippet: (a) => `Host: ${a.hostname}` },
   { where: (q) => ({ invoiceNumber: { contains: q } }), weight: 6, matches: (a, ql) => hit(a.invoiceNumber, ql), snippet: (a) => `Invoice: ${a.invoiceNumber}` },
@@ -127,7 +134,7 @@ export async function GET(req: NextRequest) {
   const { q, page } = parsed.data;
 
   if (q.length < MIN_QUERY_LENGTH) {
-    return NextResponse.json({ assets: [], locations: [], query: q, total: 0, totalAssets: 0, totalLocations: 0, page: 1, assetPages: 0, locationPages: 0 });
+    return NextResponse.json({ assets: [], locations: [], query: q, total: 0, totalAssets: 0, totalLocations: 0, page: 1, assetPages: 0, locationPages: 0, stock: [], totalStock: 0, stockPages: 0 });
   }
 
   const assetWhere = {
@@ -146,9 +153,18 @@ export async function GET(req: NextRequest) {
     ],
   } satisfies Prisma.LocationWhereInput;
 
-  const [totalAssets, totalLocations, assets, locations] = await Promise.all([
+  const stockWhere = {
+    OR: [
+      { model: { name: { contains: q } } },
+      { model: { sku: { contains: q } } },
+      { serialNumber: { contains: q } },
+    ],
+  } satisfies Prisma.StockItemWhereInput;
+
+  const [totalAssets, totalLocations, totalStock, assets, locations, stock] = await Promise.all([
     prisma.asset.count({ where: assetWhere }),
     prisma.location.count({ where: locationWhere }),
+    prisma.stockItem.count({ where: stockWhere }),
     prisma.asset.findMany({
       where: assetWhere,
       select: ASSET_SELECT,
@@ -172,6 +188,20 @@ export async function GET(req: NextRequest) {
       skip: (page - 1) * LOCATION_PAGE_SIZE,
       take: LOCATION_PAGE_SIZE,
       orderBy: { name: "asc" },
+    }),
+    prisma.stockItem.findMany({
+      where: stockWhere,
+      select: {
+        id: true,
+        serialNumber: true,
+        quantity: true,
+        model: { select: { id: true, name: true, sku: true } },
+        type: { select: { id: true, name: true } },
+        location: { select: { id: true, name: true } },
+      },
+      skip: (page - 1) * STOCK_PAGE_SIZE,
+      take: STOCK_PAGE_SIZE,
+      orderBy: { updatedAt: "desc" },
     }),
   ]);
 
@@ -218,11 +248,14 @@ export async function GET(req: NextRequest) {
     query: q,
     assets: assetResults,
     locations: locationResults,
-    total: totalAssets + totalLocations,
+    stock,
+    total: totalAssets + totalLocations + totalStock,
     totalAssets,
     totalLocations,
+    totalStock,
     page,
     assetPages: Math.ceil(totalAssets / ASSET_PAGE_SIZE),
     locationPages: Math.ceil(totalLocations / LOCATION_PAGE_SIZE),
+    stockPages: Math.ceil(totalStock / STOCK_PAGE_SIZE),
   });
 }

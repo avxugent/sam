@@ -796,6 +796,16 @@
     "mergeButton": "Samenvoegen",
     "inUseDescription": "Dit model wordt gebruikt door {assets, plural, =1 {# asset} other {# assets}} en {stockItems, plural, =1 {# voorraaditem} other {# voorraaditems}}. Wijs ze eerst opnieuw toe of voeg ze samen.",
     "usageAssets": "Assets ({count})",
+    "sku": "SKU",
+    "skuPlaceholder": "SKU / artikelnummer (optioneel)",
+    "photos": "Foto's",
+    "photosHelp": "De eerste foto is de hoofdfoto. JPEG, PNG of WebP.",
+    "photosSaveFirst": "Sla het model eerst op en voeg daarna foto's toe.",
+    "addPhoto": "Foto toevoegen",
+    "makeMain": "Hoofdfoto maken",
+    "mainPhoto": "Hoofd",
+    "removePhoto": "Foto verwijderen",
+    "removePhotoConfirm": "Deze foto verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "usageStock": "Voorraad ({count})"
   },
   "import": {

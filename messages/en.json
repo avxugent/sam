@@ -796,6 +796,16 @@
     "mergeButton": "Merge",
     "inUseDescription": "This model is used by {assets, plural, =1 {# asset} other {# assets}} and {stockItems, plural, =1 {# stock item} other {# stock items}}. Reassign or merge them first.",
     "usageAssets": "Assets ({count})",
+    "sku": "SKU",
+    "skuPlaceholder": "SKU / part number (optional)",
+    "photos": "Photos",
+    "photosHelp": "The first photo is the main one. JPEG, PNG or WebP.",
+    "photosSaveFirst": "Save the model first, then add photos.",
+    "addPhoto": "Add photo",
+    "makeMain": "Make main",
+    "mainPhoto": "Main",
+    "removePhoto": "Remove photo",
+    "removePhotoConfirm": "Remove this photo? This cannot be undone.",
     "usageStock": "Stock ({count})"
   },
   "import": {

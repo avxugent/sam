@@ -92,7 +92,7 @@ export function ModelsClient({
   const [dupMerge, setDupMerge] = useState<{ sourceId: string; sourceName: string; targetId: string } | null>(null);
 
   function openCreate() {
-    setForm({ id: null, typeId: currentTypeId, manufacturerId: currentManufacturerId || null, name: "", documentationUrl: null });
+    setForm({ id: null, typeId: currentTypeId, manufacturerId: currentManufacturerId || null, name: "", sku: null, documentationUrl: null });
   }
 
   /** Removes a merged-away model from the list and from the duplicate clusters. */
@@ -114,6 +114,7 @@ export function ModelsClient({
         typeId: saved.typeId,
         manufacturerId: saved.manufacturerId,
         name: saved.name,
+        sku: saved.sku,
         documentationUrl: saved.documentationUrl,
         type: assetTypes.find((at) => at.id === saved.typeId) ?? { id: saved.typeId, name: "" },
         manufacturer: manufacturers.find((m) => m.id === saved.manufacturerId) ?? null,
@@ -217,6 +218,9 @@ export function ModelsClient({
                     {item.manufacturer && ` · ${item.manufacturer.name}`}
                   </div>
                 </div>
+                {item.sku && (
+                  <span className="text-xs text-muted-foreground font-mono flex-shrink-0">{item.sku}</span>
+                )}
                 {usageCount > 0 && (
                   <Badge
                     variant="secondary"

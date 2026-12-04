@@ -8,12 +8,14 @@ import { canManageCatalog } from "@/lib/permissions";
 import { invalidInput, isForeignKeyError, isRecordNotFoundError, isUniqueConstraintError, nameTakenResponse, notFoundResponse, readJsonBody, unknownReferenceResponse } from "@/lib/route-helpers";
 import { nameConflictResponse } from "@/lib/catalog/merge";
 import { idSchema } from "@/lib/schemas/ids";
+import { skuSchema } from "@/lib/schemas/model";
 
 const updateSchema = z.object({
   typeId: idSchema,
   manufacturerId: idSchema.optional().nullable(),
   name: z.string().min(1).max(255),
   documentationUrl: z.url().max(2048).nullable().optional(),
+  sku: skuSchema,
 });
 
 export async function PUT(
@@ -32,9 +34,10 @@ export async function PUT(
   const { typeId, name } = parsed.data;
   const manufacturerId = parsed.data.manufacturerId || null;
   const documentationUrl = parsed.data.documentationUrl || null;
+  const sku = parsed.data.sku ?? null;
 
   const [current, existing] = await Promise.all([
-    prisma.model.findUnique({ where: { id }, select: { typeId: true, manufacturerId: true, name: true, documentationUrl: true } }),
+    prisma.model.findUnique({ where: { id }, select: { typeId: true, manufacturerId: true, name: true, documentationUrl: true, sku: true } }),
     prisma.model.findFirst({
       where: { typeId, manufacturerId, name, NOT: { id } },
       include: { _count: { select: { assets: true, stockItems: true } } },
@@ -47,7 +50,7 @@ export async function PUT(
 
   let model;
   try {
-    model = await prisma.model.update({ where: { id }, data: { typeId, manufacturerId, name, documentationUrl } });
+    model = await prisma.model.update({ where: { id }, data: { typeId, manufacturerId, name, documentationUrl, sku } });
   } catch (err) {
     // Races with a concurrent delete or rename, and a stale type/manufacturer id.
     if (isRecordNotFoundError(err)) return notFoundResponse("Model");
@@ -61,6 +64,7 @@ export async function PUT(
     { label: "Manufacturer", before: current.manufacturerId, after: manufacturerId },
     { label: "Name", before: current.name, after: name },
     { label: "Documentation URL", before: current.documentationUrl, after: documentationUrl },
+    { label: "SKU", before: current.sku, after: sku },
   ]);
 
   await logAudit({

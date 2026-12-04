@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { canManageCatalog } from "@/lib/permissions";
 import { invalidInput, isUniqueConstraintError, nameTakenResponse, readJsonBody, unknownReferenceResponse } from "@/lib/route-helpers";
 import { idSchema, MAX_ID_LENGTH } from "@/lib/schemas/ids";
+import { skuSchema } from "@/lib/schemas/model";
 
 const createSchema = z.object({
   typeId: idSchema,
@@ -14,6 +15,7 @@ const createSchema = z.object({
   // Required for compliance, but intentionally not enforced here — see the
   // comment on Model.documentationUrl in schema.prisma.
   documentationUrl: z.url().max(2048).nullable().optional(),
+  sku: skuSchema,
 });
 
 const listQuerySchema = z.object({
@@ -32,13 +34,14 @@ export async function GET(req: NextRequest) {
 
   const models = await prisma.model.findMany({
     where: {
-      ...(q ? { name: { contains: q } } : {}),
+      ...(q ? { OR: [{ name: { contains: q } }, { sku: { contains: q } }] } : {}),
       ...(typeId ? { typeId } : {}),
       ...(manufacturerId ? { manufacturerId } : {}),
     },
     select: {
       id: true,
       name: true,
+      sku: true,
       typeId: true,
       manufacturerId: true,
       type: { select: { name: true } },
@@ -52,6 +55,7 @@ export async function GET(req: NextRequest) {
     models.map((m) => ({
       id: m.id,
       name: m.name,
+      sku: m.sku,
       typeId: m.typeId,
       manufacturerId: m.manufacturerId,
       typeName: m.type.name,
@@ -72,6 +76,7 @@ export async function POST(req: NextRequest) {
   const { typeId, name } = parsed.data;
   const manufacturerId = parsed.data.manufacturerId || null;
   const documentationUrl = parsed.data.documentationUrl || null;
+  const sku = parsed.data.sku ?? null;
 
   const type = await prisma.assetType.findUnique({ where: { id: typeId }, select: { name: true } });
   if (!type) return unknownReferenceResponse("The asset type");
@@ -96,7 +101,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const model = await prisma.model.create({ data: { typeId, manufacturerId, name, documentationUrl } });
+    const model = await prisma.model.create({ data: { typeId, manufacturerId, name, documentationUrl, sku } });
     await logAudit({
       session,
       req,

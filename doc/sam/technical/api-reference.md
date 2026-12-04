@@ -124,8 +124,8 @@ Fixed lookup table for the Asset/StockItem "model" field, scoped by `(typeId, ma
 | Method | Path | Min role | Description |
 |---|---|---|---|
 | `GET` | `/api/models` | VIEWER | List models. Accepts `q` (name contains), `typeId`, `manufacturerId` filters |
-| `POST` | `/api/models` | MAINTAINER | Create. Body accepts an optional `documentationUrl` (must be a valid URL if present) — required for compliance, but not enforced here so a model can be added to unblock inventory entry before its documentation page exists |
-| `PUT` | `/api/models/[id]` | MAINTAINER | Update (type/manufacturer/name/documentationUrl); `409` with `{ code: "nameConflict", existingId, existingName, existingAssetCount, existingStockCount }` on a name collision within the same type/manufacturer (the client offers a merge) |
+| `POST` | `/api/models` | MAINTAINER | Create. Body accepts an optional `sku` (trimmed, max 100, empty becomes null) and an optional `documentationUrl` (must be a valid URL if present) — required for compliance, but not enforced here so a model can be added to unblock inventory entry before its documentation page exists |
+| `PUT` | `/api/models/[id]` | MAINTAINER | Update (type/manufacturer/name/documentationUrl/sku); `409` with `{ code: "nameConflict", existingId, existingName, existingAssetCount, existingStockCount }` on a name collision within the same type/manufacturer (the client offers a merge) |
 | `DELETE` | `/api/models/[id]` | MAINTAINER | Delete; `400` if any asset or stock item still references it |
 | `GET` | `/api/models/[id]/usage` | VIEWER | Active (INSTALLED) assets and stock items referencing this model — decommissioned assets are historical and excluded |
 | `POST` | `/api/models/[id]/merge` | MAINTAINER | Merge into another model — reassigns **both** `Asset.modelId` and `StockItem.modelId` from the source to the target, then deletes the source. If the two models don't share the same `typeId`, every moved asset/stock item's own `typeId` is cascaded to the target's as part of the merge, so it never ends up pointing at a model from a different type than itself |

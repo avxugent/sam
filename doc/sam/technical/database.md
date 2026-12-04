@@ -189,10 +189,29 @@ Fixed lookup table for the Asset/StockItem "model" field — replaces the former
 | `manufacturerId` | string? | FK to Manufacturer — nullable because `StockItem.manufacturerId` is itself optional |
 | `name` | string | Model name |
 | `documentationUrl` | string? | Link to the model's documentation page. Required for compliance, but **not** enforced at creation/edit time — an admin can add a model to unblock inventory entry and fill this in later. Models and assets with no `documentationUrl` are flagged with a warning indicator in the admin Models list and on the asset detail page. |
+| `sku` | string? | Manufacturer article number, max 100 chars. Optional and **not** unique. Searched by the model list, the `q` filter of `GET /api/models` and the MCP `list_models` tool. |
 
 `(typeId, manufacturerId, name)` has a `@@unique` constraint, scoped rather than a bare unique on `name` — the same model name can legitimately recur under different type/manufacturer combinations. Known limitation: MySQL unique indexes treat multiple `NULL`s as distinct, so two manufacturer-less models with the same `(typeId, name)` don't collide at the DB level — the API pre-checks this explicitly, and the admin merge feature cleans up any residual duplicates (including punctuation/spacing variants, which a straight uniqueness check can't catch).
 
 Merging two Models (`POST /api/models/[id]/merge`) reassigns **both** `Asset.modelId` and `StockItem.modelId` from the source to the target, then deletes the source. Merging an `AssetType` or a `Manufacturer` moves the source's models onto the target with `reassignModels()` (`lib/models/reassign.ts`); a model whose `(typeId, manufacturerId, name)` already exists under the target is folded into that model (its assets and stock repointed, the source model deleted). The `Manufacturer` merge also reassigns `StockItem.manufacturerId` — the `SET NULL` foreign keys would otherwise silently strip the brand.
+
+### ModelImage
+
+A photo of a model (`model_images`). Routes and UI arrive in later changes.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | string (cuid) | Primary key |
+| `modelId` | string | FK to Model, `onDelete: Cascade` |
+| `filename` | string | Storage key (`models/<modelId>/<uuid><ext>`) |
+| `originalName` | string | Sanitised with `safeFilename()` |
+| `mimeType` | string | |
+| `size` | int | Bytes |
+| `position` | int | Default 0; 0 is the main photo |
+| `uploadedById` | string | FK to User |
+| `createdAt` | datetime | |
+
+Indexed on `(modelId, position)`.
 
 ### AssetTypeManufacturerTemplate
 

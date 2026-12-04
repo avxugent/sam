@@ -189,10 +189,17 @@ describe("tools", () => {
   });
 
   it("list_models filters by name", async () => {
-    vi.mocked(prisma.model.findMany).mockResolvedValue([{ id: "m1", name: "Cam X" }] as never);
+    vi.mocked(prisma.model.findMany).mockResolvedValue([{ id: "m1", name: "Cam X", sku: "123" }] as never);
     vi.mocked(prisma.model.count).mockResolvedValue(1 as never);
-    await callTool("list_models", { q: "Cam", typeId: "t1", manufacturerId: "mf1" });
-    expect(vi.mocked(prisma.model.findMany).mock.calls[0][0]!.where).toEqual({ name: { contains: "Cam" }, typeId: "t1", manufacturerId: "mf1" });
+    const { data } = await callTool("list_models", { q: "Cam", typeId: "t1", manufacturerId: "mf1" });
+    const args = vi.mocked(prisma.model.findMany).mock.calls[0][0]!;
+    expect(args.where).toEqual({
+      OR: [{ name: { contains: "Cam" } }, { sku: { contains: "Cam" } }],
+      typeId: "t1",
+      manufacturerId: "mf1",
+    });
+    expect(args.select).toMatchObject({ sku: true });
+    expect(data.items[0].sku).toBe("123");
   });
 
   it("list_assets_by_model totals units per location", async () => {

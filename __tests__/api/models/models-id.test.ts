@@ -13,6 +13,7 @@ vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import { PUT, DELETE } from "@/app/api/models/[id]/route";
 
 const mockAuth = vi.mocked(auth);
@@ -100,8 +101,23 @@ describe("PUT /api/models/[id]", () => {
     expect(res.status).toBe(200);
     expect(mockUpdate).toHaveBeenCalledWith({
       where: { id: "mo1" },
-      data: { typeId: "t1", manufacturerId: "m1", name: "New", documentationUrl: null },
+      data: { typeId: "t1", manufacturerId: "m1", name: "New", documentationUrl: null, sku: null },
     });
+  });
+
+  it("records a changed SKU in the audit diff", async () => {
+    mockAuth.mockResolvedValue(session() as never);
+    mockFindUnique.mockResolvedValue({ typeId: "t1", manufacturerId: "m1", name: "Old", documentationUrl: null, sku: null } as never);
+    mockFindFirst.mockResolvedValue(null as never);
+    mockUpdate.mockResolvedValue({ id: "mo1", name: "Old" } as never);
+    const res = await PUT(put({ typeId: "t1", manufacturerId: "m1", name: "Old", sku: " 6511437 " }), { params: params() });
+    expect(res.status).toBe(200);
+    expect(mockUpdate).toHaveBeenCalledWith({
+      where: { id: "mo1" },
+      data: expect.objectContaining({ sku: "6511437" }),
+    });
+    const detail = vi.mocked(logAudit).mock.calls[0][0].detail as { changes: Record<string, unknown> };
+    expect(Object.keys(detail.changes)).toContain("SKU");
   });
 
   it.each([
@@ -133,7 +149,7 @@ describe("PUT /api/models/[id]", () => {
     expect(res.status).toBe(200);
     expect(mockUpdate).toHaveBeenCalledWith({
       where: { id: "mo1" },
-      data: { typeId: "t1", manufacturerId: "m1", name: "Old", documentationUrl: "https://docs.example.com/old" },
+      data: { typeId: "t1", manufacturerId: "m1", name: "Old", documentationUrl: "https://docs.example.com/old", sku: null },
     });
   });
 

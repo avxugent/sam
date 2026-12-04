@@ -63,6 +63,7 @@ model User {
   workLogs    WorkLog[]    @relation("WorkLogPerformer")
   passkeys    Passkey[]
   apiKeys     ApiKey[]
+  modelImages ModelImage[]
 
   @@map("users")
 }
@@ -215,17 +216,41 @@ model Model {
   // compliance, but intentionally not enforced at creation time — an admin
   // can add the model to unblock inventory entry and fill this in later.
   documentationUrl String?      @db.Text
+  // Manufacturer article number. Optional and not unique: the same SKU can
+  // legitimately appear on several model rows.
+  sku              String?      @db.VarChar(100)
   createdAt        DateTime     @default(now())
 
   type         AssetType     @relation(fields: [typeId], references: [id])
   manufacturer Manufacturer? @relation(fields: [manufacturerId], references: [id])
   assets       Asset[]
   stockItems   StockItem[]
+  images       ModelImage[]
 
   @@unique([typeId, manufacturerId, name])
   @@index([typeId])
   @@index([manufacturerId])
   @@map("models")
+}
+
+// A photo of a model. `filename` is the storage key (models/<modelId>/<uuid><ext>).
+// position 0 is the main photo.
+model ModelImage {
+  id           String   @id @default(cuid())
+  modelId      String
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  position     Int      @default(0)
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  model      Model @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  uploadedBy User  @relation(fields: [uploadedById], references: [id])
+
+  @@index([modelId, position])
+  @@map("model_images")
 }
 
 // Per-(AssetType, Manufacturer) override of AssetType.scrapeTargetTemplate.

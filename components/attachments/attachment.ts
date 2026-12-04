@@ -22,7 +22,7 @@ export type Attachment = {
 };
 
 /** The name to show: the display name when set, else the uploaded file's name. */
-export function attachmentLabel(att: Attachment): string {
+export function attachmentLabel(att: Pick<Attachment, "displayName" | "originalName">): string {
   return att.displayName?.trim() || att.originalName;
 }
 

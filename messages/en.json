@@ -113,6 +113,7 @@
     "dutch": "Nederlands"
   },
   "field": {
+    "sku": "SKU",
     "type": "Type",
     "manufacturer": "Manufacturer",
     "model": "Model",
@@ -1158,6 +1159,10 @@
     "descriptionPlaceholder": "Describe what was done…",
     "item": "Work log item",
     "noItem": "No specific item"
+  },
+  "modelPhotos": {
+    "alt": "{name} photo",
+    "morePhotos": "More photos"
   },
   "attachment": {
     "title": "Attachments",

@@ -24,7 +24,7 @@ import { AssetDetailClient } from "@/components/assets/asset-detail-client";
 const ASSET = {
   id: "a1",
   locationId: "l1",
-  model: { id: "m1", name: "Pearl-2", documentationUrl: null },
+  model: { id: "m1", name: "Pearl-2", documentationUrl: null, sku: null, images: [] },
   serialNumber: "SN1",
   hostname: "rec01.example.org",
   quantity: 1,
@@ -68,6 +68,23 @@ describe("AssetDetailClient", () => {
     expect(screen.getByRole("heading", { name: "Pearl-2" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /edit/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /removeAsset/ })).not.toBeInTheDocument();
+  });
+
+  it("shows the model photos and SKU", () => {
+    renderAsset({
+      model: {
+        id: "m1", name: "Pearl-2", documentationUrl: null, sku: "ESP-1234",
+        images: [{ id: "i1", originalName: "front.jpg", mimeType: "image/jpeg", size: 10, position: 0 }],
+      },
+    });
+    expect(screen.getByText("ESP-1234")).toBeInTheDocument();
+    expect(screen.getByRole("img").getAttribute("src")).toBe("/api/models/m1/images/i1");
+  });
+
+  it("shows neither photos nor SKU for a model without them", () => {
+    renderAsset({ model: { id: "m1", name: "Pearl-2", documentationUrl: null, sku: null, images: [] } });
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.queryByText("sku")).not.toBeInTheDocument();
   });
 
   it("names an asset without a model after its hostname", () => {

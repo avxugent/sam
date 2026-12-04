@@ -7,18 +7,23 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { attachmentLabel, type Attachment } from "@/components/attachments/attachment";
 
+const attachmentSrc = (id: string) => `/api/attachments/${id}`;
+
 /**
  * Full-size preview of one image, open while `openId` names one of `images`;
- * previous/next buttons and the arrow keys cycle through them.
+ * previous/next buttons and the arrow keys cycle through them. `src` maps an
+ * image id to its URL (attachments by default).
  */
 export function AttachmentLightbox({
   images,
   openId,
   onOpenIdChange,
+  src = attachmentSrc,
 }: {
-  images: Attachment[];
+  images: Pick<Attachment, "id" | "originalName" | "displayName" | "description">[];
   openId: string | null;
   onOpenIdChange: (id: string | null) => void;
+  src?: (id: string) => string;
 }) {
   const t = useTranslations("attachment");
   const tCommon = useTranslations("common");
@@ -66,7 +71,7 @@ export function AttachmentLightbox({
               )}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`/api/attachments/${current.id}`}
+                src={src(current.id)}
                 alt={t("previewAlt", { name: attachmentLabel(current) })}
                 className="max-h-[70vh] max-w-full rounded-[8px] object-contain"
               />
@@ -89,7 +94,7 @@ export function AttachmentLightbox({
               <p className="text-[13px] text-muted-foreground text-center max-w-lg">{current.description}</p>
             )}
             <Button variant="outline" size="sm" className="gap-1.5" asChild>
-              <a href={`/api/attachments/${current.id}`} target="_blank" rel="noopener noreferrer">
+              <a href={src(current.id)} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-3.5 w-3.5" />
                 {t("openFullSize")}
               </a>

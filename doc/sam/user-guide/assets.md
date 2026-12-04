@@ -12,7 +12,8 @@ An asset is a physical piece of AV hardware installed in a location — a projec
 Assets appear on the **Assets tab** of their location. Click an asset row to open its detail page.
 
 The asset detail page shows:
-- Type, manufacturer, model, serial number
+- Type, manufacturer, model (with its SKU, if set), serial number
+- The model's photos (if any) next to the title: the main photo large, the others as thumbnails; click one to see it full size. Photos are managed on the model in [Administration → Models](administration.md)
 - Hostname and MAC addresses
 - Installation date, invoice number and date, warranty months
 - Firmware version (if recorded)

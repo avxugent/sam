@@ -65,11 +65,11 @@ Download the inventory as CSV files. Go to **Administration → Export** (Admin 
 
 ### Active assets export
 
-Click **Download CSV**. Contains only **currently active** assets (status *Installed*), including quantity, custom fields, MAC addresses, location path, timestamps, and the NIS2 columns (`OWNER` as email, `CRITICALITY`, `END_OF_SUPPORT`, `SUPPLIER`). Assets in rooms that are in maintenance still count as active and are included. Decommissioned assets are **not** included. This is the import-compatible format.
+Click **Download CSV**. Contains only **currently active** assets (status *Installed*), including quantity, custom fields, MAC addresses, location path, timestamps, and the NIS2 columns (`OWNER` as email, `CRITICALITY`, `END_OF_SUPPORT`, `SUPPLIER`). Assets in rooms that are in maintenance still count as active and are included. Decommissioned assets are **not** included. This is the import-compatible format. The last column, `MODEL_SKU` (the model's SKU, empty when none), is export-only: the import ignores it.
 
 ### Decommissioned assets export
 
-Click **Download decommissioned CSV**. Contains only assets that have been **decommissioned**. In addition to the standard asset columns it adds:
+Click **Download decommissioned CSV**. Contains only assets that have been **decommissioned**. In addition to the standard asset columns (including the export-only `MODEL_SKU`) it adds:
 
 | Column | Description |
 |---|---|
@@ -82,7 +82,7 @@ Click **Download decommissioned CSV**. Contains only assets that have been **dec
 
 ### Stock export
 
-Click **Download stock CSV**. Contains the current stock inventory (items not yet deployed to a location): type, brand, model, serial, quantity, the location it is reserved for (if any), MAC address, notes, and invoice details.
+Click **Download stock CSV**. Contains the current stock inventory (items not yet deployed to a location): type, brand, model, model SKU (`MODEL_SKU`, export-only), serial, quantity, the location it is reserved for (if any), MAC address, notes, and invoice details.
 
 > All three exports require Admin role, or can be fetched with a configured export API token.
 

@@ -197,7 +197,7 @@ Merging two Models (`POST /api/models/[id]/merge`) reassigns **both** `Asset.mod
 
 ### ModelImage
 
-A photo of a model (`model_images`). Routes and UI arrive in later changes.
+A photo of a model (`model_images`). Served and managed through `/api/models/[id]/images`; the stored file lives under `models/<modelId>/<uuid><ext>`, and merging or deleting a model moves or removes its photos with it.
 
 | Field | Type | Notes |
 |---|---|---|

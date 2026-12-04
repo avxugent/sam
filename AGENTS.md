@@ -73,7 +73,7 @@ app/
   (dashboard)/     — protected layout: sidebar + top nav header
     admin/         — admin sub-pages (users, asset-types, manufacturers, models, suppliers, import, export, audit, compliance, settings)
     locations/     — location detail + asset detail pages
-    stock/         — stock items
+    stock/         — stock items; stock/[id] is the stock item detail page (model photos, SKU, history)
     decommissioned/ — decommissioned assets
     in-repair/     — assets sent for repair
     reports/       — saved report builder + viewer
@@ -112,11 +112,11 @@ lib/               — shared code; modules importing next/server are route-hand
   hostname.ts      — hostname pattern/FQDN rules
   integrations/    — HashiCorp Vault KV client, read-only Jira client, Nominatim geocoding (native fetch with a 10 s timeout, never throw; lookups report found / missing / unavailable), Grafana Explore link (GRAFANA_URL)
   locations/       — path.ts: recursive-CTE and other DB tree queries (server); tree.ts: nesting/flattening/filtering a location tree, the in-memory ancestor chain and the FI-number / path-string helpers (client-safe); include.ts: detail/page includes and LocationPageData; asset-quantities.ts: installed-unit counts for the location page
-  models/          — model clustering + name similarity
+  models/          — model clustering + name similarity; images.ts: photo storage keys (models/<modelId>/<uuid><ext>), include and merge helpers
   prometheus/      — sam_* labels, scrape template renderer, per-brand/model template overrides
   rate-limit/      — in-memory rate limiter (index) + client IP key and 429 response (http)
   reports/         — report engine + definition types
-  schemas/         — Zod schemas shared by API routes and forms (asset, supplier, work-log, report, …), and ids.ts (idSchema / MAX_ID_LENGTH for every body or query id); no DB code
+  schemas/         — Zod schemas shared by API routes and forms (asset, supplier, model, work-log, report, …), and ids.ts (idSchema / MAX_ID_LENGTH for every body or query id); no DB code
   suppliers/       — default-window rules and conflict lookup
   tokens/          — constant-time Bearer check, integration token (Prometheus/Grafana), session-or-token, session-or-export token, api-key.ts (per-user API keys for /api/mcp: generate, hash, apiKeyUser)
   mcp/             — read-only MCP server for /api/mcp: tools.ts (registerTools, every tool read-only) and format.ts (slim DTOs that leave out Vault paths, notes, invoice data)

@@ -11,6 +11,7 @@ export type ModelOption = {
   name: string;
   typeId: string;
   manufacturerId: string | null;
+  sku: string | null;
 };
 
 type Props = {
@@ -78,7 +79,10 @@ export function ModelAutocomplete({
     setSearch(m ? m.name : "");
   }, [value, models]);
 
-  const filtered = models.filter((m) => m.name.toLowerCase().includes(search.toLowerCase()));
+  const filtered = models.filter((m) => {
+    const q = search.toLowerCase();
+    return m.name.toLowerCase().includes(q) || (m.sku?.toLowerCase().includes(q) ?? false);
+  });
 
   return (
     <div className="relative">
@@ -116,6 +120,7 @@ export function ModelAutocomplete({
                 }}
               >
                 {m.name}
+                {m.sku && <span className="ml-2 text-xs text-muted-foreground">{m.sku}</span>}
               </button>
             ))
           )}

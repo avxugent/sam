@@ -394,6 +394,7 @@ async function main() {
         );
 
         let downloaded = 0, imgSkipped = 0;
+        /** @type {string | null} */
         let firstNewAttachmentId = null;
 
         for (const imgUrl of imageUrls) {

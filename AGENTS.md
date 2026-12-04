@@ -13,7 +13,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 | Layer | Package | Version |
 |---|---|---|
 | Framework | next | 16.4 |
-| Language | typescript | ~5.9 |
+| Language | typescript | 7.0 |
 | Runtime | node | 26 |
 | React | react | 19.3 |
 | ORM | @prisma/client | 7.10 |

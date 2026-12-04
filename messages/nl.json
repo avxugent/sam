@@ -421,7 +421,13 @@
     "bulkRelocateConfirm": "Verplaatsen",
     "bulkRelocateResultsTitle": "Resultaat verplaatsing",
     "bulkRelocateSkipped": "{count, plural, =1 {# item kon niet worden verplaatst} other {# items konden niet worden verplaatst}}",
-    "bulkRelocateSuccessToast": "{count, plural, =1 {# item verplaatst} other {# items verplaatst}}"
+    "bulkRelocateSuccessToast": "{count, plural, =1 {# item verplaatst} other {# items verplaatst}}",
+    "detail": {
+      "title": "Voorraaditem",
+      "storage": "Opslaglocatie",
+      "reservedFor": "Gereserveerd voor",
+      "preserved": "Bewaarde gegevens van het asset"
+    }
   },
   "decommissioned": {
     "title": "Buiten dienst",

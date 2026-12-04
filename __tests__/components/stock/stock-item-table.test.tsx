@@ -39,6 +39,11 @@ describe("<StockItemTable />", () => {
     expect(screen.getByText("Monitor")).toBeInTheDocument();
   });
 
+  it("links the model to the stock detail page", () => {
+    renderTable();
+    expect(screen.getByRole("link", { name: "XPS" })).toHaveAttribute("href", "/stock/s1");
+  });
+
   it("shows the storage location breadcrumb and Unassigned for items without one", () => {
     renderTable();
     expect(screen.getByText("Campus A › Storage Room")).toBeInTheDocument();

@@ -174,6 +174,7 @@ Upload request: `multipart/form-data` with `file` field. Max size: 50 MB.
 | `GET` | `/api/stock/[id]` | VIEWER | Get stock item detail |
 | `PUT` | `/api/stock/[id]` | EDITOR | Update stock item |
 | `DELETE` | `/api/stock/[id]` | EDITOR | Delete stock item |
+| `GET` | `/api/stock/[id]/history` | VIEWER | Audit trail for this stock item's `lineageId` (newest first), shared with the asset it was or becomes — same shape as `/api/assets/[id]/history`; `404` for an unknown id |
 | `POST` | `/api/stock/[id]/deploy` | EDITOR | Deploy stock item as asset at a location |
 | `POST` | `/api/stock/bulk-relocate` | EDITOR | Move several stock items to one storage location. Body: `{ ids (1–200), locationId }` (`null` clears the storage location). An item moved or deleted by another request meanwhile is reported as `STATUS_CHANGED` |
 

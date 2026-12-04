@@ -117,7 +117,7 @@ describe("<AssetHistoryTimeline />", () => {
         { id: "log1", timestamp: "2026-01-01T00:00:00.000Z", userEmail: "a@b.com", action: "CREATE", entityType: "Asset", detail: null },
       ],
     });
-    render(<AssetHistoryTimeline assetId="a1" />);
+    render(<AssetHistoryTimeline historyUrl="/api/assets/a1/history" />);
     expect(screen.getByText("loading")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("created")).toBeInTheDocument());
     expect(mockFetch).toHaveBeenCalledWith("/api/assets/a1/history", undefined);
@@ -125,13 +125,13 @@ describe("<AssetHistoryTimeline />", () => {
 
   it("shows an empty state when there is no history", async () => {
     mockFetch.mockResolvedValue({ ok: true, json: async () => [] });
-    render(<AssetHistoryTimeline assetId="a1" />);
+    render(<AssetHistoryTimeline historyUrl="/api/assets/a1/history" />);
     await waitFor(() => expect(screen.getByText("empty")).toBeInTheDocument());
   });
 
   it("shows an error state when the request fails", async () => {
     mockFetch.mockResolvedValue({ ok: false, json: async () => ({}) });
-    render(<AssetHistoryTimeline assetId="a1" />);
+    render(<AssetHistoryTimeline historyUrl="/api/assets/a1/history" />);
     await waitFor(() => expect(screen.getByText("error")).toBeInTheDocument());
   });
 });

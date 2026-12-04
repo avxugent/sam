@@ -421,7 +421,13 @@
     "bulkRelocateConfirm": "Relocate",
     "bulkRelocateResultsTitle": "Relocate results",
     "bulkRelocateSkipped": "{count, plural, =1 {# item could not be relocated} other {# items could not be relocated}}",
-    "bulkRelocateSuccessToast": "{count, plural, =1 {# item relocated} other {# items relocated}}"
+    "bulkRelocateSuccessToast": "{count, plural, =1 {# item relocated} other {# items relocated}}",
+    "detail": {
+      "title": "Stock item",
+      "storage": "Storage location",
+      "reservedFor": "Reserved for",
+      "preserved": "Details kept from the asset"
+    }
   },
   "decommissioned": {
     "title": "Decommissioned",

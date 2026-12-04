@@ -571,7 +571,7 @@ export function AssetDetailClient({
           </InfoCard>
 
           <InfoCard icon={<History className="h-3.5 w-3.5" />} title={tHistory("title")}>
-            <AssetHistoryTimeline assetId={asset.id} />
+            <AssetHistoryTimeline historyUrl={`/api/assets/${asset.id}/history`} />
           </InfoCard>
 
           {attachments.length > 0 && (

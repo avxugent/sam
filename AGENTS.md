@@ -58,7 +58,10 @@ Currently used for `bcryptjs`. If you add native Node modules used in server com
 Next pins postcss exactly (8.5.23) while Tailwind and Vite accept newer; the `>=8.5.10` override makes npm install one shared copy (and keeps out versions with the pre-8.5.10 advisory). Remove it only if `npm ls postcss` still shows a single version afterwards.
 
 ### `overrides.@typescript-eslint/typescript-estree.minimatch` is deliberate
-typescript-estree pins `minimatch@^10.2.2`, whose latest 10.x is inside the GHSA-g3hv-75wg-m249 range (7.0.0 – 11.0.0); the scoped override installs a patched 11.x for it so `npm audit --audit-level=moderate` (a CI step) passes. Drop it once typescript-estree depends on a patched minimatch itself.
+typescript-estree pins `minimatch@^10.2.2`, whose latest 10.x is inside the GHSA-g3hv-75wg-m249 range (7.0.0 – 11.0.0); the scoped override installs a patched 11.x for it so `npm audit --audit-level=moderate` (a CI step) passes. It is `^11.0.8` because 11.0.0 – 11.0.7 carry later advisories (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75). Drop it once typescript-estree depends on a patched minimatch itself.
+
+### `overrides.effect` and `overrides.cross-spawn` are deliberate
+`@prisma/config` pins `effect@3.20.0` (GHSA-7589-6fvf-x4pw, fixed in 3.22.1; `npm audit fix` would downgrade Prisma to 6.x instead), and eslint, `@modelcontextprotocol/sdk` and Prisma's `foreground-child` take `cross-spawn@^7`, whose last release 7.0.6 is inside GHSA-ghv9-86vm-4v8m / GHSA-m6qr-m48x-3xhh (fixed in 8.0.0). The overrides install the patched versions so the audit CI step passes; `scripts/package.json` carries the same two, so its lockfile keeps matching the root one. Drop each once its dependents allow a patched version. Regenerate the lockfile with `npm install --force`: a plain `npm install` stops on next-auth's optional `@simplewebauthn/browser@^9` peer, and `--legacy-peer-deps` rewrites the `devOptional` flags throughout the lockfile.
 
 ### `output: "standalone"` is enabled
 The production build produces `.next/standalone/server.js`. The Dockerfile relies on this. Never set `output` to anything else.

@@ -59,7 +59,7 @@ describe.runIf(enabled)("catalog merges (integration)", () => {
     const { POST } = await import("@/app/api/asset-types/[id]/merge/route");
     const res = await POST(mergeRequest(`asset-types/${source.id}`, target.id), params(source.id));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, assetsMoved: 2, stockItemsMoved: 1, modelsMoved: 1, modelsFolded: 1 });
+    expect(await res.json()).toEqual({ ok: true, assetsMoved: 2, stockItemsMoved: 1, modelsMoved: 1, modelsFolded: 1, photosMoved: 0 });
 
     expect(await prisma.assetType.findUnique({ where: { id: source.id } })).toBeNull();
     expect(await prisma.maintenancePreset.count({ where: { assetTypeId: source.id } })).toBe(0);
@@ -90,7 +90,7 @@ describe.runIf(enabled)("catalog merges (integration)", () => {
     const { POST } = await import("@/app/api/manufacturers/[id]/merge/route");
     const res = await POST(mergeRequest(`manufacturers/${source.id}`, target.id), params(source.id));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, assetsMoved: 1, stockItemsMoved: 1, modelsMoved: 1, modelsFolded: 0 });
+    expect(await res.json()).toEqual({ ok: true, assetsMoved: 1, stockItemsMoved: 1, modelsMoved: 1, modelsFolded: 0, photosMoved: 0 });
 
     expect(await prisma.manufacturer.findUnique({ where: { id: source.id } })).toBeNull();
     expect((await prisma.asset.findUniqueOrThrow({ where: { id: asset.id } })).manufacturerId).toBe(target.id);
@@ -114,7 +114,7 @@ describe.runIf(enabled)("catalog merges (integration)", () => {
     const { POST } = await import("@/app/api/models/[id]/merge/route");
     const res = await POST(mergeRequest(`models/${source.id}`, target.id), params(source.id));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, assetsMoved: 1, stockItemsMoved: 1 });
+    expect(await res.json()).toEqual({ ok: true, assetsMoved: 1, stockItemsMoved: 1, photosMoved: 0 });
 
     expect(await prisma.model.findUnique({ where: { id: source.id } })).toBeNull();
     expect(await prisma.asset.findUniqueOrThrow({ where: { id: asset.id } })).toMatchObject({ modelId: target.id, typeId: typeB.id });

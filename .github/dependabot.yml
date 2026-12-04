@@ -4,7 +4,9 @@ updates:
   # ── npm ────────────────────────────────────────────────────────────────────
   # scripts/ is locked to the root lockfile's versions (__tests__/scripts/manifest.test.ts),
   # so the packages both manifests share are bumped together, in one PR across both
-  # directories. Everything else: minor and patch updates in one weekly PR, majors one by one.
+  # directories. vitest and @vitest/* peer-depend on one exact version, so they are
+  # bumped together too. Everything else: minor and patch updates in one weekly PR,
+  # majors one by one.
   - package-ecosystem: npm
     directories:
       - "/"
@@ -28,6 +30,10 @@ updates:
           - "node-html-parser"
           - "tsx"
           - "zod"
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
       minor-and-patch:
         patterns:
           - "*"

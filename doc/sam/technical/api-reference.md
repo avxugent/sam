@@ -129,6 +129,11 @@ Fixed lookup table for the Asset/StockItem "model" field, scoped by `(typeId, ma
 | `DELETE` | `/api/models/[id]` | MAINTAINER | Delete; `400` if any asset or stock item still references it |
 | `GET` | `/api/models/[id]/usage` | VIEWER | Active (INSTALLED) assets and stock items referencing this model — decommissioned assets are historical and excluded |
 | `POST` | `/api/models/[id]/merge` | MAINTAINER | Merge into another model — reassigns **both** `Asset.modelId` and `StockItem.modelId` from the source to the target, then deletes the source. If the two models don't share the same `typeId`, every moved asset/stock item's own `typeId` is cascaded to the target's as part of the merge, so it never ends up pointing at a model from a different type than itself |
+| `GET` | `/api/models/[id]/images` | VIEWER | Photos of the model ordered by `position`, as `{ id, originalName, mimeType, size, position }` (never the storage key); `404` for an unknown model |
+| `POST` | `/api/models/[id]/images` | MAINTAINER | Multipart upload, field `file`; JPEG, PNG or WebP only (declared type and magic bytes must agree, max 50 MB). Appends at the end; `201` with the photo summary, `400` for a disallowed type, mismatched content or oversize file, `502` when storage fails. Logs an `UPDATE` audit entry on the model |
+| `GET` | `/api/models/[id]/images/[imageId]` | VIEWER | The image bytes, inline, `Cache-Control: private, max-age=3600`; `404` when the image does not belong to the model in the URL |
+| `DELETE` | `/api/models/[id]/images/[imageId]` | MAINTAINER | Delete the stored file, then the row, and renumber the remaining photos; `502` (row kept) when storage fails, `404` for an image of another model |
+| `PUT` | `/api/models/[id]/images/order` | MAINTAINER | Body `{ imageIds }` (max 100) — must list every photo of the model exactly once, otherwise `400`; returns the photos in the new order |
 
 Every merge endpoint takes `{ targetId }` and returns `{ ok: true, assetsMoved, … }` with the counts that apply — `stockItemsMoved`, `modelsMoved`, `modelsFolded`, `sublocationsMoved` — and logs a `DELETE` audit entry on the source with the same counts.
 

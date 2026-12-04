@@ -16,7 +16,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import Link from "next/link";
 import { StockItemFormDialog } from "@/components/stock/stock-item-form-dialog";
 import { stockInitialData } from "@/components/stock/stock-initial-data";
 import { DeployStockDialog } from "@/components/stock/deploy-stock-dialog";
@@ -209,9 +208,19 @@ export function StockItemTable({
               </tr>
             ) : (
               paginated.map((item) => (
-                <tr key={item.id} className="hover:bg-background transition-colors">
+                <tr
+                  key={item.id}
+                  role="link"
+                  tabIndex={0}
+                  aria-label={t("openItemNamed", { name: item.model?.name ?? item.type.name })}
+                  className="hover:bg-background transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-primary-tint"
+                  onClick={() => router.push(`/stock/${item.id}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") { e.preventDefault(); router.push(`/stock/${item.id}`); }
+                  }}
+                >
                   {editable && (
-                    <td className="px-3 py-2.5">
+                    <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <Checkbox
                         checked={selected.has(item.id)}
                         onCheckedChange={() => toggleSelectRow(item.id)}
@@ -226,9 +235,7 @@ export function StockItemTable({
                   </td>
                   <td className="px-3 py-2.5 text-muted-foreground">{item.manufacturer?.name ?? "—"}</td>
                   <td className="px-3 py-2.5 font-medium text-foreground">
-                    {item.model
-                      ? <Link href={`/stock/${item.id}`} className="hover:text-primary hover:underline">{item.model.name}</Link>
-                      : "—"}
+                    {item.model?.name ?? "—"}
                   </td>
                   <td className="px-3 py-2.5">
                     {item.serialNumber
@@ -244,7 +251,8 @@ export function StockItemTable({
                       : <span className="text-subtle">{t("unassigned")}</span>}
                   </td>
                   {editable && (
-                    <td className="px-3 py-2.5">
+                    // Dialogs render in portals but their events still bubble through this cell.
+                    <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-1 justify-end">
                         <Button
                           variant="ghost"

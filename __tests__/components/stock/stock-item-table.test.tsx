@@ -3,8 +3,9 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mockRefresh = vi.fn();
+const mockPush = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: mockRefresh }),
+  useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
   usePathname: () => "/",
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
@@ -39,9 +40,28 @@ describe("<StockItemTable />", () => {
     expect(screen.getByText("Monitor")).toBeInTheDocument();
   });
 
-  it("links the model to the stock detail page", () => {
+  it("opens the stock detail page from anywhere on the row, by click or Enter", async () => {
+    const user = userEvent.setup();
     renderTable();
-    expect(screen.getByRole("link", { name: "XPS" })).toHaveAttribute("href", "/stock/s1");
+    await user.click(screen.getByText("Campus A › Storage Room"));
+    expect(mockPush).toHaveBeenCalledWith("/stock/s1");
+
+    mockPush.mockClear();
+    const rows = screen.getAllByRole("link", { name: "openItemNamed" });
+    rows[1].focus();
+    await user.keyboard("{Enter}");
+    expect(mockPush).toHaveBeenCalledWith("/stock/s2");
+  });
+
+  it("does not navigate when selecting a row or using its actions", async () => {
+    const user = userEvent.setup();
+    renderTable();
+    const row = screen.getByText("Laptop").closest("tr")!;
+    await user.click(within(row).getByRole("checkbox"));
+    const actions = within(row).getAllByRole("button");
+    await user.click(actions[actions.length - 1]);
+    await user.click(await screen.findByRole("button", { name: "cancel" }));
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it("shows the storage location breadcrumb and Unassigned for items without one", () => {

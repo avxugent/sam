@@ -416,6 +416,7 @@
     "relocateSelected": "Relocate selected",
     "selectAllRows": "Select all rows",
     "selectRow": "Select {model}",
+    "openItemNamed": "Open stock item {name}",
     "bulkRelocateTitle": "Relocate {count} stock items",
     "bulkRelocateDescription": "Choose a storage location for the selected items, or leave unassigned.",
     "bulkRelocateConfirm": "Relocate",

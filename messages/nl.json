@@ -416,6 +416,7 @@
     "relocateSelected": "Verplaats selectie",
     "selectAllRows": "Alles selecteren",
     "selectRow": "Selecteer {model}",
+    "openItemNamed": "Voorraaditem {name} openen",
     "bulkRelocateTitle": "{count} voorraaditems verplaatsen",
     "bulkRelocateDescription": "Kies een opslaglocatie voor de geselecteerde items, of laat niet toegewezen.",
     "bulkRelocateConfirm": "Verplaatsen",

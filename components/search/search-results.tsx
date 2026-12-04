@@ -45,7 +45,7 @@ type StockResult = {
   quantity: number;
   model: { id: string; name: string; sku: string | null };
   type: { id: string; name: string };
-  location: { id: string; name: string };
+  location: { id: string; name: string } | null;
 };
 
 type SearchResponse = {
@@ -282,7 +282,7 @@ export function SearchResults() {
                         <Highlight text={item.model.name} query={q} />
                       </span>
                       <span className="text-[12px] text-muted-foreground truncate block">
-                        {[item.type.name, item.location.name].join(" · ")}
+                        {[item.type.name, item.location?.name].filter(Boolean).join(" · ")}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0">

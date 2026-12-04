@@ -87,6 +87,17 @@ describe("SearchResults", () => {
     expect(screen.getByRole("link", { name: /Switch/ })).toHaveAttribute("href", "/stock/s1");
   });
 
+  it("renders an unassigned stock item (no location) and still links to it", async () => {
+    const item = { id: "s2", serialNumber: null, quantity: 1, model: { id: "m1", name: "Switch", sku: null }, type: { id: "t1", name: "Network" }, location: null };
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(JSON.stringify({ ...response(1), stock: [item], totalStock: 1, stockPages: 1 }))
+    ));
+    render(<SearchResults />);
+    const link = await screen.findByRole("link", { name: /Switch/ });
+    expect(link).toHaveAttribute("href", "/stock/s2");
+    expect(link).toHaveTextContent("Network");
+  });
+
   it("shows no stock section when there are no stock results", async () => {
     const asset = { id: "a1", model: null, hostname: "h1", serialNumber: null, type: null, location: { id: "l1", name: "Room 1" } };
     vi.stubGlobal("fetch", vi.fn(async () =>

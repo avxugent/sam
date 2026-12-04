@@ -195,6 +195,16 @@ describe("GET bytes", () => {
     expect(res.headers.get("Cache-Control")).toBe("private, max-age=3600");
   });
 
+  it("serves a photo with a non-Latin-1 name", async () => {
+    img.findFirst.mockResolvedValue({ ...row, originalName: "照片.png" } as never);
+    getObject.mockResolvedValue(Buffer.from(PNG));
+    const res = await bytes(plain(), imgParams());
+    expect(res.status).toBe(200);
+    const cd = res.headers.get("Content-Disposition")!;
+    expect(cd).toContain(`filename*=UTF-8''${encodeURIComponent("照片.png")}`);
+    expect(cd).toContain('filename="__.png"');
+  });
+
   it("404s an image of another model without reading storage", async () => {
     img.findFirst.mockResolvedValue(null as never);
     expect((await bytes(plain(), imgParams("other"))).status).toBe(404);
@@ -220,6 +230,7 @@ describe("DELETE", () => {
   it("404s an image of another model without deleting anything", async () => {
     img.findFirst.mockResolvedValue(null as never);
     expect((await DELETE(plain(), imgParams("other"))).status).toBe(404);
+    expect(img.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "other", modelId: "mo1" } }));
     expect(deleteObject).not.toHaveBeenCalled();
     expect(img.delete).not.toHaveBeenCalled();
   });

@@ -11,7 +11,9 @@ type Params = { params: Promise<{ id: string; imageId: string }> };
 
 /** RFC 6266 Content-Disposition value: ASCII `filename` plus UTF-8 `filename*`. */
 function contentDispositionHeader(disposition: "inline" | "attachment", filename: string): string {
-  return `${disposition}; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+  // Headers only accept Latin-1 values, so the plain parameter is ASCII-only.
+  const ascii = filename.replace(/[^\x20-\x7e]/g, "_");
+  return `${disposition}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
 
 export async function GET(_req: NextRequest, { params }: Params) {

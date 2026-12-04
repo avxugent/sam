@@ -135,4 +135,15 @@ describe("UsersClient", () => {
     await waitFor(() => expect(screen.queryByText("Vic Viewer")).not.toBeInTheDocument());
     expect(mockFetch).toHaveBeenLastCalledWith("/api/users/u2", { method: "DELETE" });
   });
+
+  it("shows the translated message when the user is still linked to records", async () => {
+    mockFetch.mockResolvedValueOnce(json({ error: "This user is linked to 2 attachments …", code: "userHasRecords" }, false));
+    renderUsers();
+    await userEvent.click(within(screen.getByText("Vic Viewer").closest("tr")!).getByTitle("deleteUser"));
+    await userEvent.click(screen.getByRole("button", { name: "delete" }));
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ description: "deleteHasRecords", variant: "destructive" }))
+    );
+    expect(screen.getByText("Vic Viewer")).toBeInTheDocument();
+  });
 });

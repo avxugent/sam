@@ -30,7 +30,7 @@ SSO users (signed in via Microsoft) cannot have their password changed through S
 
 ### Deleting a user
 
-Click the **trash icon** on a user row and confirm. Deleted users' audit log entries are retained.
+Click the **trash icon** on a user row and confirm. Deleted users' audit log entries are retained. A user who uploaded attachments or model photos, or who is the performer on work log entries, cannot be deleted: those records keep pointing at them. Change their role to Viewer instead.
 
 ### SSO users
 

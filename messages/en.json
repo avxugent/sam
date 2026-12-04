@@ -649,6 +649,7 @@
     "userCreated": "User created",
     "userUpdated": "User updated",
     "userDeleted": "User deleted",
+    "deleteHasRecords": "This user is linked to attachments, model photos or work log entries and can't be deleted. Change their role to Viewer instead.",
     "deleteConfirmTitle": "Delete user \"{name}\"?",
     "deleteConfirmDescription": "This will remove the user. Audit history is preserved.",
     "name": "Name",

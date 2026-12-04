@@ -6,7 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { auditChanges } from "@/lib/audit/diff";
 import { isAdmin, Role } from "@/lib/permissions";
 import { updateUserSchema } from "@/lib/schemas/user";
-import { invalidInput, isRecordNotFoundError, isUniqueConstraintError, nameTakenResponse, notFoundResponse, readJsonBody } from "@/lib/route-helpers";
+import { invalidInput, isForeignKeyError, isRecordNotFoundError, isUniqueConstraintError, nameTakenResponse, notFoundResponse, readJsonBody } from "@/lib/route-helpers";
 import type { Prisma } from "@/generated/prisma/client";
 
 export async function PUT(
@@ -102,7 +102,10 @@ export async function DELETE(
     return NextResponse.json({ error: "You cannot delete your own account." }, { status: 400 });
   }
 
-  const userToDelete = await prisma.user.findUnique({ where: { id }, select: { role: true, email: true } });
+  const userToDelete = await prisma.user.findUnique({
+    where: { id },
+    select: { role: true, email: true, _count: { select: { attachments: true, modelImages: true, workLogs: true } } },
+  });
   if (!userToDelete) return notFoundResponse("User");
 
   const adminCount = await prisma.user.count({ where: { role: Role.ADMIN } });
@@ -110,11 +113,18 @@ export async function DELETE(
     return NextResponse.json({ error: "Cannot delete the last admin account." }, { status: 400 });
   }
 
+  // Attachments, model photos and work logs keep pointing at the person who
+  // made them, so a user with any of them cannot be deleted.
+  const owned = userRecordsSummary(userToDelete._count);
+  if (owned) return userHasRecordsResponse(owned);
+
   try {
     await prisma.user.delete({ where: { id } });
   } catch (err) {
     // Deleted by a concurrent request since the read.
     if (isRecordNotFoundError(err)) return notFoundResponse("User");
+    // A record pointing at the user was added since the count.
+    if (isForeignKeyError(err)) return userHasRecordsResponse("records");
     throw err;
   }
   await logAudit({
@@ -127,4 +137,26 @@ export async function DELETE(
     detail: { snapshot: { Email: userToDelete.email, Role: userToDelete.role } },
   });
   return NextResponse.json({ ok: true });
+}
+
+/** "3 attachments, 1 model photo and 12 work log entries", or null when there are none. */
+function userRecordsSummary(counts: { attachments: number; modelImages: number; workLogs: number }): string | null {
+  const parts = [
+    [counts.attachments, "attachment", "attachments"],
+    [counts.modelImages, "model photo", "model photos"],
+    [counts.workLogs, "work log entry", "work log entries"],
+  ] as const;
+  const named = parts.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+  if (named.length === 0) return null;
+  return named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
+}
+
+function userHasRecordsResponse(owned: string) {
+  return NextResponse.json(
+    {
+      error: `This user is linked to ${owned} and cannot be deleted. Change their role to Viewer instead.`,
+      code: "userHasRecords",
+    },
+    { status: 400 }
+  );
 }

@@ -649,6 +649,7 @@
     "userCreated": "Gebruiker aangemaakt",
     "userUpdated": "Gebruiker bijgewerkt",
     "userDeleted": "Gebruiker verwijderd",
+    "deleteHasRecords": "Deze gebruiker is gekoppeld aan bijlagen, modelfoto's of werklogs en kan niet verwijderd worden. Wijzig de rol naar Viewer.",
     "deleteConfirmTitle": "Gebruiker \"{name}\" verwijderen?",
     "deleteConfirmDescription": "Dit verwijdert de gebruiker. Audit-historie blijft behouden.",
     "name": "Naam",

@@ -191,7 +191,7 @@ Deploy body: `{ locationId: string }`. Carries metadata (MAC, hostname, custom f
 | `GET` | `/api/users` | ADMIN | List users |
 | `POST` | `/api/users` | ADMIN | Create user; `409` if the email is taken |
 | `PUT` | `/api/users/[id]` | ADMIN | Update user. Rejects a password change for SSO accounts and demoting the last admin (`400`); `409` if the new email is taken |
-| `DELETE` | `/api/users/[id]` | ADMIN | Delete user. `404` if unknown; `400` for your own account or the last admin |
+| `DELETE` | `/api/users/[id]` | ADMIN | Delete user. `404` if unknown; `400` for your own account or the last admin, and `400` with `code: "userHasRecords"` while attachments, model photos or work logs still point at the user |
 | `GET` | `/api/users/me` | VIEWER | Current user's profile (also reachable while a forced password change is pending) |
 | `PUT` | `/api/users/me` | VIEWER | Update own name, password (`currentPassword` required; not for SSO accounts), theme or default location tab |
 | `GET` | `/api/users/me/api-keys` | VIEWER | Own API keys (label, prefix, created / last used / expires; never the key) |

@@ -1,6 +1,7 @@
 "use client";
 
 import { createElement, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowRightFromLine, History, Pencil, Trash2 } from "lucide-react";
@@ -84,6 +85,9 @@ export function StockDetailClient({
 
   return (
     <div className="space-y-6">
+      <Link href="/stock" className="text-[12.5px] text-muted-foreground hover:text-foreground inline-block">
+        {t("title")}
+      </Link>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3 min-w-0">
           <div className="w-9 h-9 rounded-[9px] bg-primary-tint flex items-center justify-center flex-shrink-0">

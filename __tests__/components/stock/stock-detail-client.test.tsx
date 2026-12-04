@@ -51,6 +51,11 @@ describe("<StockDetailClient />", () => {
     expect(screen.getByTestId("timeline")).toHaveTextContent("/api/stock/s1/history");
   });
 
+  it("links back to the stock list", () => {
+    renderIt("VIEWER");
+    expect(screen.getByRole("link", { name: "title" })).toHaveAttribute("href", "/stock");
+  });
+
   it("hides actions from a viewer", () => {
     renderIt("VIEWER");
     expect(screen.queryByRole("button", { name: "edit" })).not.toBeInTheDocument();

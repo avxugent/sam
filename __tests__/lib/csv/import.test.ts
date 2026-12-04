@@ -11,6 +11,12 @@ describe("parseImportRow()", () => {
     expect(parseImportRow({ CAMPUS: "C" }, users)).toEqual({ skip: "LOKAAL is empty, skipping." });
   });
 
+  it("ignores a MODEL_SKU column without warnings", () => {
+    const base = { "FI NUMMER": "14.10.100.013", MODEL: "Pearl-2" };
+    expect(parse({ ...base, MODEL_SKU: "ESP-1234" })).toEqual(parse(base));
+    expect(ok({ ...base, MODEL_SKU: "ESP-1234" }).warnings).toEqual([]);
+  });
+
   it("keeps a valid FI number and drops a malformed one", () => {
     expect(ok({ "FI NUMMER": "14.10.100.013" }).location.fiNumber).toBe("14.10.100.013");
     expect(ok({ FI_NUMMER: "14.10.100.13" }).location.fiNumber).toBe("14.10.100.13");

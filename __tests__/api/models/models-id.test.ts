@@ -4,6 +4,8 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     model: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    modelImage: { findMany: vi.fn() },
+    $transaction: vi.fn(),
     asset: { count: vi.fn() },
     stockItem: { count: vi.fn() },
   },
@@ -23,6 +25,7 @@ const mockFindUnique = vi.mocked(prisma.model.findUnique);
 const mockFindFirst = vi.mocked(prisma.model.findFirst);
 const mockUpdate = vi.mocked(prisma.model.update);
 const mockDelete = vi.mocked(prisma.model.delete);
+const mockImages = vi.mocked(prisma.modelImage.findMany);
 const mockAssetCount = vi.mocked(prisma.asset.count);
 const mockStockCount = vi.mocked(prisma.stockItem.count);
 
@@ -43,6 +46,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockAssetCount.mockResolvedValue(0);
   mockStockCount.mockResolvedValue(0);
+  mockImages.mockResolvedValue([] as never);
+  vi.mocked(prisma.$transaction).mockImplementation((async (fn: (tx: unknown) => unknown) => fn(prisma)) as never);
 });
 
 describe("PUT /api/models/[id]", () => {
@@ -207,16 +212,26 @@ describe("DELETE /api/models/[id]", () => {
 
   it("deletes the stored photo files after deleting the model", async () => {
     mockAuth.mockResolvedValue(session() as never);
-    mockFindUnique.mockResolvedValue({ name: "M", images: [{ filename: "models/mo1/a.png" }, { filename: "models/mo1/b.jpg" }] } as never);
+    mockFindUnique.mockResolvedValue({ name: "M" } as never);
+    mockImages.mockResolvedValue([{ filename: "models/mo1/a.png" }, { filename: "models/mo1/b.jpg" }] as never);
     const res = await DELETE(del(), { params: params() });
     expect(res.status).toBe(200);
     expect(vi.mocked(deleteStoredFiles)).toHaveBeenCalledWith(["models/mo1/a.png", "models/mo1/b.jpg"]);
     expect(mockDelete.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(deleteStoredFiles).mock.invocationCallOrder[0]);
   });
 
+  it("reads the photo filenames in the same transaction as the delete", async () => {
+    mockAuth.mockResolvedValue(session() as never);
+    mockFindUnique.mockResolvedValue({ name: "M" } as never);
+    await DELETE(del(), { params: params() });
+    expect(vi.mocked(prisma.$transaction)).toHaveBeenCalledTimes(1);
+    expect(mockImages).toHaveBeenCalledWith({ where: { modelId: "mo1" }, select: { filename: true } });
+    expect(mockImages.mock.invocationCallOrder[0]).toBeLessThan(mockDelete.mock.invocationCallOrder[0]);
+  });
+
   it("keeps the photo files when the model is still in use", async () => {
     mockAuth.mockResolvedValue(session() as never);
-    mockFindUnique.mockResolvedValue({ name: "M", images: [{ filename: "models/mo1/a.png" }] } as never);
+    mockFindUnique.mockResolvedValue({ name: "M" } as never);
     mockAssetCount.mockResolvedValue(1);
     expect((await DELETE(del(), { params: params() })).status).toBe(400);
     expect(vi.mocked(deleteStoredFiles)).not.toHaveBeenCalled();

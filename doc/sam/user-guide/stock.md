@@ -19,7 +19,7 @@ Use the **search box** to filter by type, model, serial number, or manufacturer,
 
 ## Stock item page
 
-Click a model name in the list to open the item's own page. It shows the model's photos (managed under [Administration → Models](administration.md)) and SKU, all the item's fields, the storage and reserved-for locations, any details kept from the asset it came from (hostname, MAC addresses, firmware version, warranty, custom fields), and the item's history. Editors and Admins also get **Edit**, **Deploy** and **Delete** buttons there; after a delete you return to the stock list.
+Click a model name in the list to open the item's own page. It shows the model's photos (managed under [Administration → Models](administration.md)) and SKU, all the item's fields, the storage and reserved-for locations, any details kept from the asset it came from (hostname, MAC addresses, firmware version, warranty, custom fields), and the item's history. Editors and Admins also get **Edit**, **Deploy** and **Delete** buttons there; a link above the title returns to the stock list, as does a delete; deploying opens the target location, as it does from the list.
 
 ## Adding a stock item
 

@@ -23,6 +23,8 @@ vi.mock("@/lib/prisma", () => {
       workLogItem: model(),
       asset: model(),
       stockItem: model(),
+      modelImage: { findMany: vi.fn().mockResolvedValue([]) },
+      $transaction: vi.fn(),
     },
   };
 });
@@ -78,6 +80,7 @@ const cases: { label: string; handler: Handler; method: "PUT" | "DELETE"; model:
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(prisma.$transaction).mockImplementation((async (fn: (tx: unknown) => unknown) => fn(prisma)) as never);
   vi.mocked(auth).mockResolvedValue({ user: { id: "u1", role: "ADMIN", email: "admin@b.c" } } as never);
   // Usage / last-admin guards pass: nothing references the record, several admins exist.
   for (const name of ["asset", "model", "stockItem", "user"] as const) {

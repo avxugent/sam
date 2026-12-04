@@ -163,8 +163,9 @@ Both columns are nullable/new-table, so the migration is a plain add.
   Fields: everything the stock row and edit dialog hold, plus the preserved
   metadata (`lib/stock-metadata.ts`). Actions reuse the existing
   `StockItemFormDialog`, `DeployStockDialog` and the delete confirm; actions
-  only for roles that `canEdit`. After deploy or delete, navigate back to
-  `/stock`. History reuses `AssetHistoryTimeline` (generalised to take the
+  only for roles that `canEdit`. After delete, navigate back to
+  `/stock`; deploy keeps the existing `DeployStockDialog` behaviour and goes to
+  the target location. A back link to `/stock` sits above the heading. History reuses `AssetHistoryTimeline` (generalised to take the
   history URL). Stock table rows link to the page. The lightbox currently
   hard-codes `/api/attachments/{id}`; generalise it to take an image URL.
 - **Search**: SKU matches in global search. Asset results match on

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import { logAudit } from "@/lib/audit";
 import { auditChanges } from "@/lib/audit/diff";
 import { canManageCatalog } from "@/lib/permissions";
@@ -90,7 +91,7 @@ export async function DELETE(
   if (!canManageCatalog(session.user.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { id } = await params;
-  const model = await prisma.model.findUnique({ where: { id }, select: { name: true, images: { select: { filename: true } } } });
+  const model = await prisma.model.findUnique({ where: { id }, select: { name: true } });
   if (!model) return notFoundResponse("Model");
 
   const [assetCount, stockCount] = await Promise.all([
@@ -104,14 +105,20 @@ export async function DELETE(
     );
   }
 
+  let filenames: string[];
   try {
-    await prisma.model.delete({ where: { id } });
+    // Read the photos and delete in one transaction so a photo uploaded meanwhile is not cascaded unseen.
+    filenames = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      const images = await tx.modelImage.findMany({ where: { modelId: id }, select: { filename: true } });
+      await tx.model.delete({ where: { id } });
+      return images.map((image) => image.filename);
+    });
   } catch (err) {
     // Deleted by a concurrent request since the read.
     if (isRecordNotFoundError(err)) return notFoundResponse("Model");
     throw err;
   }
-  await deleteStoredFiles((model.images ?? []).map((image) => image.filename));
+  await deleteStoredFiles(filenames);
   await logAudit({
     session,
     req,

@@ -82,9 +82,10 @@ describe("AssetDetailClient", () => {
   });
 
   it("shows neither photos nor SKU for a model without them", () => {
-    renderAsset({ model: { id: "m1", name: "Pearl-2", documentationUrl: null, sku: null, images: [] } });
+    renderAsset({ model: { id: "m1", name: "Pearl-2", documentationUrl: "https://docs.example.com", sku: null, images: [] } });
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.queryByText("sku")).not.toBeInTheDocument();
+    // The Model field carries the name only; a SKU would render beside it.
+    for (const span of screen.getAllByText("Pearl-2", { selector: "span" })) expect(span).toHaveTextContent(/^Pearl-2$/);
   });
 
   it("names an asset without a model after its hostname", () => {

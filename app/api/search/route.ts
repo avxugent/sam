@@ -7,7 +7,6 @@
  *   - MAC addresses
  *   - custom field keys and values
  *   - location name and FI number (the asset's direct location)
- *
  *   - the model's SKU (the code on the box label)
  *
  * Also searches locations independently:

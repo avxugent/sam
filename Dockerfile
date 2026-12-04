@@ -5,7 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 # Base — shared layer with libc6-compat
 # ─────────────────────────────────────────────────────────────
-FROM node:26.13.1-alpine AS base
+FROM node:26.14.0-alpine AS base
 # apk upgrade: take Alpine security fixes (busybox, openssl, ...) published
 # after the node image was built, instead of waiting for its next rebuild.
 RUN apk upgrade --no-cache && apk add --no-cache libc6-compat
@@ -46,7 +46,7 @@ RUN --mount=type=cache,target=/root/.npm \
 # plain TypeScript with no native binaries, so it is platform-independent and
 # the target-platform builder just copies it.
 # ─────────────────────────────────────────────────────────────
-FROM --platform=$BUILDPLATFORM node:26.13.1-alpine AS prisma-gen
+FROM --platform=$BUILDPLATFORM node:26.14.0-alpine AS prisma-gen
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \

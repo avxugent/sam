@@ -360,6 +360,22 @@ describe("GET /api/attachments/[id]", () => {
     expect(res.headers.get("Content-Disposition")).toMatch(/inline; filename="y.png"/);
   });
 
+  it("serves a file whose name has characters outside Latin-1", async () => {
+    mockAuth.mockResolvedValue(viewerSession() as never);
+    mockFindUnique.mockResolvedValue({
+      id: "a", attachmentType: "file", path: "locations/x/z.pdf", originalName: "照片.pdf", mimeType: "application/pdf",
+    } as never);
+    getObject.mockResolvedValue(Buffer.from("%PDF-1.7"));
+
+    const res = await GET(new NextRequest("http://x/api/attachments/a"), {
+      params: Promise.resolve({ id: "a" }),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Disposition")).toBe(
+      `inline; filename="__.pdf"; filename*=UTF-8''${encodeURIComponent("照片.pdf")}`
+    );
+  });
+
   it("forces SVG to attachment disposition (XSS guard)", async () => {
     mockAuth.mockResolvedValue(viewerSession() as never);
     mockFindUnique.mockResolvedValue({

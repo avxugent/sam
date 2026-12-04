@@ -33,6 +33,17 @@ export function safeFilename(name: string): string {
   return name.replace(/[\r\n\\"]/g, "_").slice(0, 255);
 }
 
+/**
+ * RFC 6266 Content-Disposition value for serving a stored file: an ASCII
+ * `filename` (header values must be Latin-1, so anything else becomes `_`)
+ * plus the full name as UTF-8 in `filename*`. Pass a name that already went
+ * through safeFilename().
+ */
+export function contentDispositionHeader(disposition: "inline" | "attachment", filename: string): string {
+  const ascii = filename.replace(/[^\x20-\x7e]/g, "_");
+  return `${disposition}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+}
+
 const TEXT_TYPES = new Set(["image/svg+xml", "text/plain", "text/csv"]);
 
 /**

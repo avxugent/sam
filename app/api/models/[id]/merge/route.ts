@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import type { Prisma } from "@/generated/prisma/client";
 import { logAudit } from "@/lib/audit";
 import { canManageCatalog } from "@/lib/permissions";
+import { moveModelImages, inheritSku } from "@/lib/models/images";
 import { mergeAuditDetail, mergeResponse, readMergeRequest } from "@/lib/catalog/merge";
 
 export async function POST(
@@ -37,6 +38,9 @@ export async function POST(
       where: { modelId: id },
       data,
     });
+    // Before the delete: ModelImage cascades from Model.
+    await moveModelImages(tx, id, targetId);
+    await inheritSku(tx, id, targetId);
     await tx.model.delete({ where: { id } });
     return { assetsMoved: assetResult.count, stockItemsMoved: stockResult.count };
   });

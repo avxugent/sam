@@ -7,6 +7,7 @@ import { auditChanges } from "@/lib/audit/diff";
 import { canManageCatalog } from "@/lib/permissions";
 import { invalidInput, isForeignKeyError, isRecordNotFoundError, isUniqueConstraintError, nameTakenResponse, notFoundResponse, readJsonBody, unknownReferenceResponse } from "@/lib/route-helpers";
 import { nameConflictResponse } from "@/lib/catalog/merge";
+import { deleteStoredFiles } from "@/lib/uploads/storage";
 import { idSchema } from "@/lib/schemas/ids";
 import { skuSchema } from "@/lib/schemas/model";
 
@@ -89,7 +90,7 @@ export async function DELETE(
   if (!canManageCatalog(session.user.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { id } = await params;
-  const model = await prisma.model.findUnique({ where: { id }, select: { name: true } });
+  const model = await prisma.model.findUnique({ where: { id }, select: { name: true, images: { select: { filename: true } } } });
   if (!model) return notFoundResponse("Model");
 
   const [assetCount, stockCount] = await Promise.all([
@@ -110,6 +111,7 @@ export async function DELETE(
     if (isRecordNotFoundError(err)) return notFoundResponse("Model");
     throw err;
   }
+  await deleteStoredFiles((model.images ?? []).map((image) => image.filename));
   await logAudit({
     session,
     req,

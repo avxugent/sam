@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
+vi.mock("@/lib/models/images", () => ({ moveModelImages: vi.fn(), inheritSku: vi.fn() }));
+import { moveModelImages, inheritSku } from "@/lib/models/images";
 import { reassignModels } from "@/lib/models/reassign";
 
 function txWith(sources: object[], existing: (where: { name: string }) => object | null) {
@@ -23,6 +25,8 @@ describe("reassignModels", () => {
     expect(tx.model.findFirst).toHaveBeenCalledWith({ where: { typeId: "t2", manufacturerId: "m1", name: "X1" }, select: { id: true } });
     expect(tx.model.update).toHaveBeenCalledWith({ where: { id: "md1" }, data: { typeId: "t2" } });
     expect(tx.model.delete).not.toHaveBeenCalled();
+    expect(moveModelImages).not.toHaveBeenCalled();
+    expect(inheritSku).not.toHaveBeenCalled();
   });
 
   it("folds a model into the target's same-named model", async () => {
@@ -35,6 +39,11 @@ describe("reassignModels", () => {
     expect(tx.stockItem.updateMany).toHaveBeenCalledWith({ where: { modelId: "md1" }, data: { modelId: "md9" } });
     expect(tx.model.delete).toHaveBeenCalledWith({ where: { id: "md1" } });
     expect(tx.model.update).not.toHaveBeenCalled();
+    expect(moveModelImages).toHaveBeenCalledWith(tx, "md1", "md9");
+    expect(inheritSku).toHaveBeenCalledWith(tx, "md1", "md9");
+    const del = tx.model.delete.mock.invocationCallOrder[0];
+    expect(vi.mocked(moveModelImages).mock.invocationCallOrder[0]).toBeLessThan(del);
+    expect(vi.mocked(inheritSku).mock.invocationCallOrder[0]).toBeLessThan(del);
   });
 
   it("handles a mix of moved and folded models", async () => {

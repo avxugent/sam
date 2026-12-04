@@ -1,10 +1,11 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { moveModelImages, inheritSku } from "@/lib/models/images";
 
 /**
  * Moves every Model of a merged-away asset type or manufacturer onto the
  * merge target. Models are unique per (typeId, manufacturerId, name), so a
  * source model whose name already exists under the target is folded into that
- * model (its assets and stock repointed, the source model deleted) instead of
+ * model (its assets, stock, photos and SKU carried over, the source model deleted) instead of
  * moved. Without this, deleting the source type fails on the RESTRICT foreign
  * key, and deleting the source manufacturer silently nulls the models' brand.
  *
@@ -25,6 +26,9 @@ export async function reassignModels(
     if (existing) {
       await tx.asset.updateMany({ where: { modelId: source.id }, data: { modelId: existing.id } });
       await tx.stockItem.updateMany({ where: { modelId: source.id }, data: { modelId: existing.id } });
+      // Before the delete: ModelImage cascades from Model.
+      await moveModelImages(tx, source.id, existing.id);
+      await inheritSku(tx, source.id, existing.id);
       await tx.model.delete({ where: { id: source.id } });
       modelsFolded++;
     } else {

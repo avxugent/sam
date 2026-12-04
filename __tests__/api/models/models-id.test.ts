@@ -10,10 +10,12 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
+vi.mock("@/lib/uploads/storage", () => ({ deleteStoredFiles: vi.fn() }));
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
+import { deleteStoredFiles } from "@/lib/uploads/storage";
 import { PUT, DELETE } from "@/app/api/models/[id]/route";
 
 const mockAuth = vi.mocked(auth);
@@ -201,5 +203,22 @@ describe("DELETE /api/models/[id]", () => {
     const res = await DELETE(del(), { params: params() });
     expect(res.status).toBe(200);
     expect(mockDelete).toHaveBeenCalledWith({ where: { id: "mo1" } });
+  });
+
+  it("deletes the stored photo files after deleting the model", async () => {
+    mockAuth.mockResolvedValue(session() as never);
+    mockFindUnique.mockResolvedValue({ name: "M", images: [{ filename: "models/mo1/a.png" }, { filename: "models/mo1/b.jpg" }] } as never);
+    const res = await DELETE(del(), { params: params() });
+    expect(res.status).toBe(200);
+    expect(vi.mocked(deleteStoredFiles)).toHaveBeenCalledWith(["models/mo1/a.png", "models/mo1/b.jpg"]);
+    expect(mockDelete.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(deleteStoredFiles).mock.invocationCallOrder[0]);
+  });
+
+  it("keeps the photo files when the model is still in use", async () => {
+    mockAuth.mockResolvedValue(session() as never);
+    mockFindUnique.mockResolvedValue({ name: "M", images: [{ filename: "models/mo1/a.png" }] } as never);
+    mockAssetCount.mockResolvedValue(1);
+    expect((await DELETE(del(), { params: params() })).status).toBe(400);
+    expect(vi.mocked(deleteStoredFiles)).not.toHaveBeenCalled();
   });
 });

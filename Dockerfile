@@ -6,7 +6,9 @@
 # Base — shared layer with libc6-compat
 # ─────────────────────────────────────────────────────────────
 FROM node:26.13.1-alpine AS base
-RUN apk add --no-cache libc6-compat
+# apk upgrade: take Alpine security fixes (busybox, openssl, ...) published
+# after the node image was built, instead of waiting for its next rebuild.
+RUN apk upgrade --no-cache && apk add --no-cache libc6-compat
 
 # ─────────────────────────────────────────────────────────────
 # Stage 1: Install ALL dependencies (dev + prod)

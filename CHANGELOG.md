@@ -5,6 +5,35 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [4.3.0] - 2026-12-07
+
+Adds photos and an optional SKU to models, and a stock item detail page. Includes one migration (a nullable column and a new table; no configuration changes, no backfill). Published as `:4.3.0` and `:latest`.
+
+### Added
+
+- **Model photos and SKU:** models get an optional SKU and any number of photos (upload, delete, reorder in the admin model editor). Photos are stored through the upload storage driver and shown on the asset and stock detail pages; the SKU is shown in the model picker and matched by search. Merging models moves the photos and a taken-over SKU, and records both in the merge audit entry; deleting a model removes its photo files.
+- **Stock item detail page** (`/stock/[id]`) with model photos, SKU and history. The whole stock row opens it.
+- **Search and export:** search matches model SKU and lists stock items; the asset and stock CSV exports have a model SKU column.
+
+### Fixed
+
+- Attachments and model photos whose file names are outside Latin-1 are served correctly.
+- A user that other records still point at can no longer be deleted.
+- No orphaned photo file when an upload races a model delete.
+- Search handles unassigned stock items.
+
+### Database
+
+- New migration `20261204120000_add_model_sku_and_images`: nullable model SKU column and the `ModelImage` table. Applied by `prisma migrate deploy`.
+
+### Dependencies
+
+- Major updates: `vitest` and `@vitest/*` 5, `eslint` 10, `@hookform/resolvers` 7, `@types/node` 26.
+- Security: `effect`, `cross-spawn` and `minimatch` overrides for npm advisories; Alpine packages patched at image build time.
+- `@aws-sdk/client-s3` 3.1184, `node-html-parser` 9.0.7, `actions/dependency-review-action`.
+
+---
+
 ## [4.2.0] - 2026-11-19
 
 Adds an optional firmware version to assets, for tracking devices that cannot be monitored via Prometheus, and usable in reports. Includes one migration (a nullable column; no configuration changes, no backfill). Published as `:4.2.0` and `:latest`.

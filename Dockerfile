@@ -5,7 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 # Base — shared layer with libc6-compat
 # ─────────────────────────────────────────────────────────────
-FROM node:26.14.0-alpine AS base
+FROM node:26.15.1-alpine AS base
 # apk upgrade: take Alpine security fixes (busybox, openssl, ...) published
 # after the node image was built, instead of waiting for its next rebuild.
 RUN apk upgrade --no-cache && apk add --no-cache libc6-compat
@@ -46,7 +46,7 @@ RUN --mount=type=cache,target=/root/.npm \
 # plain TypeScript with no native binaries, so it is platform-independent and
 # the target-platform builder just copies it.
 # ─────────────────────────────────────────────────────────────
-FROM --platform=$BUILDPLATFORM node:26.14.0-alpine AS prisma-gen
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine AS prisma-gen
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
@@ -136,6 +136,13 @@ ENV TSX_TSCONFIG_PATH=/app/scripts/tsconfig.image.json
 RUN ln -sf /app/scripts/node_modules/.bin/prisma /usr/local/bin/prisma \
  && ln -sf /app/scripts/node_modules/prisma /app/node_modules/prisma \
  && ln -sf /app/scripts/node_modules/tsx /app/node_modules/tsx
+
+# The runtime image needs no package manager: the app runs `node server.js`,
+# migrations run `prisma` (linked above) and scripts `node --import tsx/esm`.
+# Removing the npm CLI bundled in the node image (and corepack, where present)
+# also removes its vendored dependencies (tar, undici, ...) and their CVEs.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 USER nextjs
 

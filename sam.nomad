@@ -273,11 +273,11 @@ EOH
 
       config {
         image   = "your-registry/sam:latest"
-        command = "npx"
+        command = "prisma"
         // `migrate deploy` never generates a client (unlike `db push`/`migrate
         // dev`) — the production image already contains one, built at image
         // build time, so no separate generate step is needed here.
-        args    = ["prisma", "migrate", "deploy"]
+        args    = ["migrate", "deploy"]
       }
 
       // Needs the DB_* vars to connect

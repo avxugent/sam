@@ -1,35 +1,8 @@
-# Findings in the npm CLI that ships inside the node base image
-# (/usr/local/lib/node_modules/npm), not in SAM's own dependencies: the app runs
-# `node server.js`, and `npx prisma ...` resolves a local binary without a registry
-# fetch. They are fixed by a Node image that bundles a newer npm. The entries expire
-# so this list is looked at again instead of growing silently: when one lapses the
-# scan fails until the base image is bumped or the entry is renewed on purpose.
-# brace-expansion 5.0.9
-CVE-2026-102276 exp:2026-12-15
-CVE-2026-102278 exp:2026-12-15
-# undici 6.28.0
-CVE-2026-109383 exp:2026-12-15
-CVE-2026-109869 exp:2026-12-15
-CVE-2026-19534 exp:2026-12-15
-CVE-2026-87018 exp:2026-12-15
-# tar 7.5.22 (fixed in 8.0.0; npm 11.21.3 in node 26.14.0 still bundles 7.x)
-CVE-2026-140229 exp:2026-12-15
-CVE-2026-140230 exp:2026-12-15
-CVE-2026-140231 exp:2026-12-15
-CVE-2026-140234 exp:2026-12-15
-CVE-2026-140235 exp:2026-12-15
-CVE-2026-140236 exp:2026-12-15
-CVE-2026-140238 exp:2026-12-15
-CVE-2026-140239 exp:2026-12-15
-CVE-2026-140240 exp:2026-12-15
-CVE-2026-140241 exp:2026-12-15
-CVE-2026-140242 exp:2026-12-15
-CVE-2026-140244 exp:2026-12-15
-CVE-2026-140245 exp:2026-12-15
-CVE-2026-140246 exp:2026-12-15
-CVE-2026-140247 exp:2026-12-15
-CVE-2026-140248 exp:2026-12-15
-CVE-2026-140249 exp:2026-12-15
-CVE-2026-140250 exp:2026-12-15
-CVE-2026-140251 exp:2026-12-15
-CVE-2026-140252 exp:2026-12-15
+# Accepted Trivy findings, one CVE id per line, each with an expiry
+# (`CVE-YYYY-NNNNN exp:YYYY-MM-DD`) so the list is looked at again instead of
+# growing silently: when an entry lapses the scan fails until the finding is
+# fixed or the entry is renewed on purpose. Note next to each entry which
+# package it is in and what would fix it.
+#
+# Empty since the runner image stopped shipping the npm CLI from the node base
+# image, whose vendored tar / undici / brace-expansion were the only entries.

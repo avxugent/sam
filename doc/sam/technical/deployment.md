@@ -63,7 +63,7 @@ This builds the app image (multi-stage, ~180 MB) and starts both containers.
 ### 3. Apply the schema (first time and on every subsequent schema change)
 
 ```bash
-docker compose exec app npx prisma migrate deploy
+docker compose exec app prisma migrate deploy
 ```
 
 Applies every committed, pending migration from `prisma/migrations/` in order — safe to re-run (no-op once up to date). See [Database → Database Scripts](database.md#database-scripts) for how schema changes are authored and shipped.
@@ -84,7 +84,7 @@ Five-stage multi-stage build:
 | `scripts-deps` | Install `scripts/package.json` — only the maintenance scripts' dependencies, pinned to the root lockfile — into `scripts/node_modules`; also the source of the Prisma CLI (`prisma migrate deploy`) |
 | `prisma-gen` | Generate the Prisma client on the build host's native platform (`--platform=$BUILDPLATFORM`). The output is platform-independent TypeScript; generating it under QEMU emulation (the arm64 leg of the multi-arch CI build) fails on Node 26 |
 | `builder` | Build the Next.js app (`next build`) with the client copied from `prisma-gen` |
-| `runner` | Final image — standalone output, `scripts/` with its `node_modules` plus copies of `lib/` and the generated Prisma client (the scripts import them), and the Prisma schema/config |
+| `runner` | Final image — standalone output, `scripts/` with its `node_modules` plus copies of `lib/` and the generated Prisma client (the scripts import them), and the Prisma schema/config. The npm CLI bundled in the Node image is removed (no package manager at runtime: migrations run `prisma`, linked onto `PATH`) |
 
 The entrypoint is `node .next/standalone/server.js` (enabled by `output: "standalone"` in `next.config.ts`).
 
@@ -99,7 +99,7 @@ The runner image runs as non-root user `nextjs` (uid 1001). Never run as root.
 ```bash
 git pull
 docker compose up -d --build
-docker compose exec app npx prisma migrate deploy   # if schema changed
+docker compose exec app prisma migrate deploy   # if schema changed
 ```
 
 ---

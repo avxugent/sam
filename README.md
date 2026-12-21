@@ -92,7 +92,7 @@ docker compose up -d --build
 ### 3. Create tables (first time only)
 
 ```bash
-docker compose exec app npx prisma migrate deploy
+docker compose exec app prisma migrate deploy
 ```
 
 ### 4. Open the app

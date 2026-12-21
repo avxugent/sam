@@ -137,6 +137,13 @@ RUN ln -sf /app/scripts/node_modules/.bin/prisma /usr/local/bin/prisma \
  && ln -sf /app/scripts/node_modules/prisma /app/node_modules/prisma \
  && ln -sf /app/scripts/node_modules/tsx /app/node_modules/tsx
 
+# The runtime image needs no package manager: the app runs `node server.js`,
+# migrations run `prisma` (linked above) and scripts `node --import tsx/esm`.
+# Removing the npm CLI bundled in the node image (and corepack, where present)
+# also removes its vendored dependencies (tar, undici, ...) and their CVEs.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
 USER nextjs
 
 EXPOSE 3000
